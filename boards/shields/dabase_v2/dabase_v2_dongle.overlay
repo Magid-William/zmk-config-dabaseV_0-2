@@ -9,12 +9,14 @@
  * through dabase_pad_split (zmk,input-split, reg = 0).
  */
 
-#include <dt-bindings/zmk/matrix_transform.h>
+#include <dt-bindings/zmk/keys.h>
+#include <behaviors.dtsi>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
 #include <dt-bindings/zmk/input_transform.h>
-#include <dt-bindings/zmk/keys.h>
-#include <behaviors.dtsi>
+/* Last: keys.h defines RC as a modifier macro, matrix_transform.h defines it
+ * as RC(row, col). The map below needs the latter. */
+#include <dt-bindings/zmk/matrix_transform.h>
 
 #include "dabase_v2-layouts.dtsi"
 
