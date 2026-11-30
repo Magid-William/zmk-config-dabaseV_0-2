@@ -40,6 +40,7 @@ struct power_curve {
 	uint16_t rate; /* Q8.8 curve shape (0 = off)      */
 	uint16_t exp;  /* Q8.8 exponent (256 = linear)    */
 	uint16_t start;/* Q8.8 gain at v = 0              */
+	uint16_t max;  /* Q8.8 gain ceiling               */
 	uint16_t lut[POWER_CURVE_LUT_SIZE];
 	int16_t rem_x; /* fractional-remainder accumulator */
 	int16_t rem_y;
@@ -48,11 +49,11 @@ struct power_curve {
 
 /* Store the parameters and build the table. */
 void power_curve_init(struct power_curve *c, uint16_t sens, uint16_t rate, uint16_t exp,
-		      uint16_t start);
+		      uint16_t start, uint16_t max);
 
 /* Change the parameters; the table is rebuilt on the next apply. */
 void power_curve_set(struct power_curve *c, uint16_t sens, uint16_t rate, uint16_t exp,
-		     uint16_t start);
+		     uint16_t start, uint16_t max);
 
 /* Rebuild the table if a parameter changed (no-op when clean). */
 void power_curve_update(struct power_curve *c);

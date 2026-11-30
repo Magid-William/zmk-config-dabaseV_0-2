@@ -265,6 +265,7 @@ struct tps43_config {
     uint16_t curve_rate;
     uint16_t curve_exponent;
     uint16_t curve_start;
+    uint16_t curve_max;
 };
 
 /* Speed histogram bins (2 px/20 ms each, last bin = 48+). */

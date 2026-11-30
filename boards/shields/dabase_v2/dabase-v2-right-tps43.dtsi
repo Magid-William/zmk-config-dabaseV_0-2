@@ -97,12 +97,17 @@
 
         /* Pointer acceleration (RawAccel-style Power curve, Q8.8).
          * v is finger speed in px/20 ms, f(v) = start + (rate*v)^exp,
-         * output = input * sens * f(v); rate 0 = off (raw 1:1 stream).
-         * Shipped neutral so the first flash is a provable A/B; tune live
-         * with `tps43_tp curve ...` and then bake the values in here. */
+         * output = input * sens * f(v), capped at max. rate 0 = off.
+         *
+         * First fit, from a measured pad histogram (median normal use is
+         * ~9 px/20 ms, the slow cluster is ~2, flicks are 48+):
+         *   v=2 0.33x   v=9 0.91x   v=20 1.58x   v>=24 1.70x (ceiling)
+         * Slow movement is damped, normal speed stays where it was, and
+         * flicks stop overshooting. Tune live with `tps43_tp curve ...`. */
         curve-sens = <256>;
-        curve-rate = <0>;
-        curve-exponent = <256>;
-        curve-start = <256>;
+        curve-rate = <24>;
+        curve-exponent = <181>;
+        curve-start = <5>;
+        curve-max = <435>;
     };
 };

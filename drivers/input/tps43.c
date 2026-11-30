@@ -1156,7 +1156,7 @@ static int tps43_reset_values(const struct device *dev) {
      * Live `tps43_tp curve` changes are per-boot, like the rest of the
      * trackpoint shell tuning. */
     power_curve_init(&drv_data->curve, config->curve_sens, config->curve_rate,
-                     config->curve_exponent, config->curve_start);
+                     config->curve_exponent, config->curve_start, config->curve_max);
     drv_data->curve_last_ms = 0;
     drv_data->curve_last_dt = 0;
     drv_data->curve_last_v = 0;
@@ -2130,6 +2130,7 @@ static int tps43_init(const struct device *dev) {
         .curve_rate = DT_INST_PROP_OR(inst, curve_rate, 0),                                          \
         .curve_exponent = DT_INST_PROP_OR(inst, curve_exponent, 256),                                \
         .curve_start = DT_INST_PROP_OR(inst, curve_start, 256),                                      \
+        .curve_max = DT_INST_PROP_OR(inst, curve_max, 2048),                                         \
     };                                                                                               \
                                                                                                      \
     DEVICE_DT_INST_DEFINE(inst, tps43_init, NULL, &tps43_##inst##_drvdata, &tps43_##inst##_config,   \
@@ -2449,6 +2450,7 @@ static int tps43_tp_cmd_reanchor(const struct shell *sh, size_t argc, char **arg
  *   tps43_tp curve rate <q8.8>         shape (0 = off)
  *   tps43_tp curve exp <q8.8>          exponent (256 = linear)
  *   tps43_tp curve start <q8.8>        gain at v = 0 (slow-speed precision)
+ *   tps43_tp curve max <q8.8>          gain ceiling (flick control)
  *   tps43_tp curve off                 rate 0
  *   tps43_tp curve hist clear|show     2 px/20 ms bins of real movement
  */
@@ -2470,8 +2472,8 @@ static int tps43_curve_cmd_status(const struct shell *sh, size_t argc, char **ar
         return -ENODEV;
     }
 
-    shell_print(sh, "curve: sens=%u rate=%u exp=%u start=%u (Q8.8; 256=1.0; rate 0 = off)",
-                d->curve.sens, d->curve.rate, d->curve.exp, d->curve.start);
+    shell_print(sh, "curve: sens=%u rate=%u exp=%u start=%u max=%u (Q8.8; 256=1.0; rate 0 = off)",
+                d->curve.sens, d->curve.rate, d->curve.exp, d->curve.start, d->curve.max);
     shell_print(sh, "  %s", d->curve.rate ? "active" : "off - raw 1:1 stream");
     shell_print(sh, "last: dt=%dms v=%u px/20ms", (int)d->curve_last_dt, d->curve_last_v);
     tps43_curve_print_x(sh, "gain at that v", d->curve_last_gain);
@@ -2496,7 +2498,8 @@ static int tps43_curve_set_field(const struct shell *sh, struct tps43_drv_data *
     }
 
     *field = (uint16_t)v;
-    power_curve_set(&d->curve, d->curve.sens, d->curve.rate, d->curve.exp, d->curve.start);
+    power_curve_set(&d->curve, d->curve.sens, d->curve.rate, d->curve.exp, d->curve.start,
+                    d->curve.max);
     power_curve_update(&d->curve);
 
     shell_print(sh, "%s=%ld (Q8.8) curve %s", name, v, d->curve.rate ? "active" : "off");
@@ -2543,6 +2546,16 @@ static int tps43_curve_cmd_start(const struct shell *sh, size_t argc, char **arg
     return tps43_curve_set_field(sh, d, argv[1], 0, 4096, &d->curve.start, "start");
 }
 
+static int tps43_curve_cmd_max(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_curve_set_field(sh, d, argv[1], 1, 4096, &d->curve.max, "max");
+}
+
 static int tps43_curve_cmd_off(const struct shell *sh, size_t argc, char **argv) {
     struct tps43_drv_data *d = tps43_tp_data(sh);
 
@@ -2553,7 +2566,7 @@ static int tps43_curve_cmd_off(const struct shell *sh, size_t argc, char **argv)
     }
 
     d->curve.rate = 0;
-    power_curve_set(&d->curve, d->curve.sens, 0, d->curve.exp, d->curve.start);
+    power_curve_set(&d->curve, d->curve.sens, 0, d->curve.exp, d->curve.start, d->curve.max);
     power_curve_update(&d->curve);
     shell_print(sh, "curve off - raw 1:1 stream (sens=%u start=%u still apply)",
                 d->curve.sens, d->curve.start);
@@ -2630,6 +2643,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_tps43_curve,
                                              tps43_curve_cmd_exp, 2, 0),
                                SHELL_CMD_ARG(start, NULL, "<q8.8> gain at v=0",
                                              tps43_curve_cmd_start, 2, 0),
+                               SHELL_CMD_ARG(max, NULL, "<q8.8> gain ceiling",
+                                             tps43_curve_cmd_max, 2, 0),
                                SHELL_CMD(off, NULL, "Disable (rate 0)", tps43_curve_cmd_off),
                                SHELL_CMD(hist, &sub_tps43_curve_hist, "Speed histogram", NULL),
                                SHELL_SUBCMD_SET_END);

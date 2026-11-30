@@ -439,3 +439,12 @@ properties:
     description: |
       dabase_v2: Power curve gain at v = 0 (Q8.8, 256 = 1.0). This is the
       slow-speed precision knob: 64 = 0.25x, 77 = 0.30x.
+
+  curve-max:
+    type: int
+    required: false
+    default: 2048
+    description: |
+      dabase_v2: Power curve gain ceiling (Q8.8, 2048 = 8.0x, the LUT clamp).
+      The curve rises until it reaches this value and then stays there, which
+      keeps a fast flick from overshooting. 435 = 1.7x.

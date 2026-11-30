@@ -19,6 +19,7 @@ void power_curve_update(struct power_curve *c) {
     double e = (double)c->exp / 256.0;
     double s = (double)c->start / 256.0;
     double sn = (double)c->sens / 256.0;
+    double cap = (double)c->max / 256.0;
 
     /* exp 0 would make pow(0, 0) = 1; treat it as the identity exponent. */
     if (e <= 0.0) {
@@ -29,6 +30,9 @@ void power_curve_update(struct power_curve *c) {
         double f = s + pow(r * (double)v, e);
         double val = sn * f;
 
+        if (val > cap) {
+            val = cap;
+        }
         if (val > (double)POWER_CURVE_GAIN_MAX_Q8 / 256.0) {
             val = (double)POWER_CURVE_GAIN_MAX_Q8 / 256.0;
         }
@@ -39,11 +43,12 @@ void power_curve_update(struct power_curve *c) {
 }
 
 void power_curve_init(struct power_curve *c, uint16_t sens, uint16_t rate, uint16_t exp,
-                      uint16_t start) {
+                      uint16_t start, uint16_t max) {
     c->sens = sens;
     c->rate = rate;
     c->exp = exp;
     c->start = start;
+    c->max = max;
     c->rem_x = 0;
     c->rem_y = 0;
     c->dirty = true;
@@ -51,11 +56,12 @@ void power_curve_init(struct power_curve *c, uint16_t sens, uint16_t rate, uint1
 }
 
 void power_curve_set(struct power_curve *c, uint16_t sens, uint16_t rate, uint16_t exp,
-                     uint16_t start) {
+                     uint16_t start, uint16_t max) {
     c->sens = sens;
     c->rate = rate;
     c->exp = exp;
     c->start = start;
+    c->max = max;
     c->dirty = true;
 }
 
