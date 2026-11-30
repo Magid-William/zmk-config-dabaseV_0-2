@@ -258,7 +258,8 @@ static void tp_timer_handler(struct k_work *work) {
     struct k_work_delayable *dwork = k_work_delayable_from_work(work);
     struct tp_abs_data *d = CONTAINER_OF(dwork, struct tp_abs_data, timer);
 
-    if (!d->touching || !tp_velocity_layer_active(d)) {
+    if (!d->touching || !tp_velocity_layer_active(d) ||
+        (k_uptime_get() - d->last_abs_ms) > TP_RESYNC_MS) {
         LOG_DBG("velocity tick stopped (touching %d)", d->touching);
         return;
     }
@@ -371,7 +372,13 @@ static int tp_shell_status(const struct shell *sh, size_t argc, char **argv) {
                 d->abs_x, d->abs_y, d->anchor_x, d->anchor_y);
     shell_print(sh, "deadzone:%d counts  radius:%d counts  speed:%d px/s", d->deadzone_counts,
                 d->radius_counts, d->max_speed);
-    shell_print(sh, "velocity layers active:%d", tp_velocity_layer_active(d));
+    shell_print(sh, "velocity layers (%d):", (int)d->config->layers_len);
+    for (size_t i = 0; i < d->config->layers_len; i++) {
+        shell_print(sh, "  layer %d active:%d", d->config->layers[i],
+                    zmk_keymap_layer_active((uint8_t)d->config->layers[i]));
+    }
+    shell_print(sh, "velocity layers active:%d  layer state:0x%08x", tp_velocity_layer_active(d),
+                (unsigned int)zmk_keymap_layer_state());
     return 0;
 }
 
