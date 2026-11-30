@@ -114,7 +114,7 @@
          * The speed filter (curve-tau) exists because the pad's gated deltas
          * swing between 3 and 15 counts inside one steady movement: without
          * it the gain jumps from 0.02x to the 1.7x ceiling in a single frame
-         * and the slow-to-fast transition is one frame wide. Rise is 45 ms,
+         * and the slow-to-fast transition is one frame wide. Rise is 55 ms,
          * decay is a fixed 12 ms (speeding up is gradual, slowing down is
          * immediate). */
         curve-sens = <300>;
@@ -122,6 +122,6 @@
         curve-exponent = <470>;
         curve-start = <0>;
         curve-max = <435>;
-        curve-tau = <45>;
+        curve-tau = <55>;
     };
 };
