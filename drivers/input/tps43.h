@@ -6,6 +6,8 @@
 #include <zephyr/drivers/i2c.h>
 #include <stdint.h>
 
+#include "power_curve.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -256,7 +258,17 @@ struct tps43_config {
     int16_t tap_time;
     int16_t tap_distance;
     int16_t hold_time;
+
+    /* dabase_v2: RawAccel-style pointer curve (Q8.8). Identity when
+     * curve_rate is 0: gain == curve_sens, i.e. 256 leaves the stream as-is. */
+    uint16_t curve_sens;
+    uint16_t curve_rate;
+    uint16_t curve_exponent;
+    uint16_t curve_start;
 };
+
+/* Speed histogram bins (2 px/20 ms each, last bin = 48+). */
+#define TPS43_CURVE_HIST_BINS 25
 
 struct tps43_drv_data {
     const struct device *dev;
@@ -284,6 +296,20 @@ struct tps43_drv_data {
     uint8_t gate_run;
     int64_t last_keepalive_ms;
     bool rail_off;
+
+    /* dabase_v2: RawAccel-style power curve on the cursor deltas.
+     * `curve_last_v`/`curve_last_gain` are for the shell; the histogram
+     * counts samples per speed bin (2 px/20 ms per bin, last bin = 48+)
+     * so the tuning can be derived from real movement instead of guesses.
+     * It is one increment per movement frame - no logging in the hot path. */
+    struct power_curve curve;
+    int64_t curve_last_ms;
+    int32_t curve_last_dt;
+    uint16_t curve_last_v;
+    uint16_t curve_last_gain;
+    uint32_t curve_hist[TPS43_CURVE_HIST_BINS];
+    uint32_t curve_hist_total;
+    uint16_t curve_hist_max;
 
 #if IS_ENABLED(CONFIG_INPUT_TPS43_EXPORT_ABS)
     /* dongle topology: absolute position + contact state published on the

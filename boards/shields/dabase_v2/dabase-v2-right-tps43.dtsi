@@ -94,5 +94,15 @@
          */
         switch-xy;
         invert-scroll-x;
+
+        /* Pointer acceleration (RawAccel-style Power curve, Q8.8).
+         * v is finger speed in px/20 ms, f(v) = start + (rate*v)^exp,
+         * output = input * sens * f(v); rate 0 = off (raw 1:1 stream).
+         * Shipped neutral so the first flash is a provable A/B; tune live
+         * with `tps43_tp curve ...` and then bake the values in here. */
+        curve-sens = <256>;
+        curve-rate = <0>;
+        curve-exponent = <256>;
+        curve-start = <256>;
     };
 };

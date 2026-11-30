@@ -406,3 +406,36 @@ properties:
       Sets the minimum duration a finger must be held to trigger a hold gesture.
       Written to the HOLD_TIME register (0x06BD).
       Only written if explicitly set.
+
+  curve-sens:
+    type: int
+    required: false
+    default: 256
+    description: |
+      dabase_v2: RawAccel-style Power curve, master gain (Q8.8, 256 = 1.0).
+      The curve multiplies the already-scaled cursor delta; gain 1.0
+      reproduces the raw 1:1 stream exactly.
+
+  curve-rate:
+    type: int
+    required: false
+    default: 0
+    description: |
+      dabase_v2: Power curve shape (Q8.8). f(v) = start + (rate*v)^exp with v
+      in pixels per 20 ms. 0 disables the curve: f(v) = start only.
+
+  curve-exponent:
+    type: int
+    required: false
+    default: 256
+    description: |
+      dabase_v2: Power curve exponent (Q8.8, 256 = linear). Values below 256
+      flatten the knee, above 256 hold slow speeds back and then ramp harder.
+
+  curve-start:
+    type: int
+    required: false
+    default: 256
+    description: |
+      dabase_v2: Power curve gain at v = 0 (Q8.8, 256 = 1.0). This is the
+      slow-speed precision knob: 64 = 0.25x, 77 = 0.30x.

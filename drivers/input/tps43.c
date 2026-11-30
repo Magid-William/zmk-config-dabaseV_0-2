@@ -12,6 +12,7 @@
 #include <zephyr/logging/log.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 #include <math.h>
 #include <errno.h>
 
@@ -1032,10 +1033,63 @@ static void tps43_work_handler(struct k_work *work) {
             drv_data->xy_x_remainder = (int16_t)(sx - ox * 100);
             drv_data->xy_y_remainder = (int16_t)(sy - oy * 100);
 
-            if (ox != 0 || oy != 0) {
-                LOG_DBG("Sending movement: dx=%d, dy=%d", (int)ox, (int)oy);
-                input_report_rel(dev, INPUT_REL_X, (int16_t)ox, false, K_FOREVER);
-                input_report_rel(dev, INPUT_REL_Y, (int16_t)oy, true, K_FOREVER);
+            int16_t cx = (int16_t)ox;
+            int16_t cy = (int16_t)oy;
+
+            if (cx != 0 || cy != 0) {
+                /* dabase_v2: RawAccel-style Power curve on the cursor.
+                 *
+                 * v is the movement speed normalized to a 20 ms window, so
+                 * the shape stays put when the poll interval or the BLE
+                 * pacing changes. The curve is identity while curve-rate is
+                 * 0, which is how the raw path is A/B tested. */
+                int64_t now_ms = k_uptime_get();
+                int32_t dt = drv_data->curve_last_ms == 0
+                                 ? CONFIG_INPUT_TPS43_POLL_INTERVAL_MS
+                                 : (int32_t)(now_ms - drv_data->curve_last_ms);
+
+                if (dt < 2) {
+                    dt = CONFIG_INPUT_TPS43_POLL_INTERVAL_MS;
+                } else if (dt > 100) {
+                    dt = 100;
+                }
+                drv_data->curve_last_ms = now_ms;
+                drv_data->curve_last_dt = dt;
+
+                uint32_t v = (uint32_t)power_curve_magnitude(cx, cy) * 20u / (uint32_t)dt;
+                if (v > UINT16_MAX) {
+                    v = UINT16_MAX;
+                }
+
+                uint32_t bin = v / 2u;
+                if (bin >= TPS43_CURVE_HIST_BINS) {
+                    bin = TPS43_CURVE_HIST_BINS - 1;
+                }
+                drv_data->curve_hist[bin]++;
+                drv_data->curve_hist_total++;
+                if (v > drv_data->curve_hist_max) {
+                    drv_data->curve_hist_max = (uint16_t)v;
+                }
+
+                int16_t qx, qy;
+                power_curve_apply(&drv_data->curve, cx, cy, (uint16_t)v, &qx, &qy);
+                drv_data->curve_last_v = (uint16_t)v;
+                drv_data->curve_last_gain = power_curve_gain(&drv_data->curve, (uint16_t)v);
+
+                if (drv_data->tp_diag) {
+                    LOG_INF("curve dt=%d v=%u gain=%u in=%d,%d out=%d,%d", (int)dt,
+                            (unsigned int)v, (unsigned int)drv_data->curve_last_gain, (int)cx,
+                            (int)cy, (int)qx, (int)qy);
+                }
+
+                cx = qx;
+                cy = qy;
+            }
+
+            if (cx != 0 || cy != 0) {
+                LOG_DBG("Sending movement: dx=%d, dy=%d", (int)cx, (int)cy);
+                input_report_rel(dev, INPUT_REL_X, cx, false, K_FOREVER);
+                input_report_rel(dev, INPUT_REL_Y, cy, true, K_FOREVER);
             }
         }
     }
@@ -1068,6 +1122,7 @@ done:
  */
 static int tps43_reset_values(const struct device *dev) {
     struct tps43_drv_data *drv_data = dev->data;
+    const struct tps43_config *config = dev->config;
 
     drv_data->device_ready = false;
     drv_data->initialized = false;
@@ -1095,6 +1150,20 @@ static int tps43_reset_values(const struct device *dev) {
     drv_data->tp_rem_y = 0;
     drv_data->tp_last_ms = k_uptime_get();
     drv_data->tp_last_diag_ms = 0;
+
+    /* Pointer acceleration curve: DT defaults. Identity unless curve-rate
+     * is non-zero, so a node that sets nothing behaves like the raw stream.
+     * Live `tps43_tp curve` changes are per-boot, like the rest of the
+     * trackpoint shell tuning. */
+    power_curve_init(&drv_data->curve, config->curve_sens, config->curve_rate,
+                     config->curve_exponent, config->curve_start);
+    drv_data->curve_last_ms = 0;
+    drv_data->curve_last_dt = 0;
+    drv_data->curve_last_v = 0;
+    drv_data->curve_last_gain = 0;
+    memset(drv_data->curve_hist, 0, sizeof(drv_data->curve_hist));
+    drv_data->curve_hist_total = 0;
+    drv_data->curve_hist_max = 0;
 
     LOG_INF("Values reset");
     return 0;
@@ -2057,6 +2126,10 @@ static int tps43_init(const struct device *dev) {
         .tap_time = DT_INST_PROP_OR(inst, tap_time, -1),                                             \
         .tap_distance = DT_INST_PROP_OR(inst, tap_distance, -1),                                     \
         .hold_time = DT_INST_PROP_OR(inst, hold_time, -1),                                           \
+        .curve_sens = DT_INST_PROP_OR(inst, curve_sens, 256),                                        \
+        .curve_rate = DT_INST_PROP_OR(inst, curve_rate, 0),                                          \
+        .curve_exponent = DT_INST_PROP_OR(inst, curve_exponent, 256),                                \
+        .curve_start = DT_INST_PROP_OR(inst, curve_start, 256),                                      \
     };                                                                                               \
                                                                                                      \
     DEVICE_DT_INST_DEFINE(inst, tps43_init, NULL, &tps43_##inst##_drvdata, &tps43_##inst##_config,   \
@@ -2079,6 +2152,7 @@ DT_INST_FOREACH_STATUS_OKAY(TPS43_INIT)
  *   tps43_tp mm 51                (counts per mm)
  *   tps43_tp diag on|off|toggle
  *   tps43_tp reanchor
+ *   tps43_tp curve [status|sens|rate|exp|start|off|hist]
  */
 static struct tps43_drv_data *tps43_tp_data(const struct shell *sh) {
     const struct device *dev = DEVICE_DT_GET_ONE(azoteq_tps43);
@@ -2365,10 +2439,204 @@ static int tps43_tp_cmd_reanchor(const struct shell *sh, size_t argc, char **arg
     return 0;
 }
 
+/* ---- pointer acceleration curve ---------------------------------------- *
+ * RawAccel-style Power curve on the cursor deltas (see power_curve.h).
+ * Every value is Q8.8 (256 == 1.0). `rate 0` keeps f(v) = start, so the
+ * shipped default is the raw 1:1 stream and `curve off` returns to it.
+ *
+ *   tps43_tp curve                     show params, last sample, gain table
+ *   tps43_tp curve sens <q8.8>         master gain
+ *   tps43_tp curve rate <q8.8>         shape (0 = off)
+ *   tps43_tp curve exp <q8.8>          exponent (256 = linear)
+ *   tps43_tp curve start <q8.8>        gain at v = 0 (slow-speed precision)
+ *   tps43_tp curve off                 rate 0
+ *   tps43_tp curve hist clear|show     2 px/20 ms bins of real movement
+ */
+static void tps43_curve_print_x(const struct shell *sh, const char *what, uint16_t gain_q8) {
+    uint32_t milli = (uint32_t)gain_q8 * 1000u / 256u;
+
+    shell_print(sh, "  %s: %u.%03ux", what, (unsigned int)(milli / 1000u),
+                (unsigned int)(milli % 1000u));
+}
+
+static int tps43_curve_cmd_status(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+    static const uint16_t vs[] = {1, 2, 4, 8, 12, 16, 24, 32, 48, 63};
+
+    (void)argc;
+    (void)argv;
+
+    if (d == NULL) {
+        return -ENODEV;
+    }
+
+    shell_print(sh, "curve: sens=%u rate=%u exp=%u start=%u (Q8.8; 256=1.0; rate 0 = off)",
+                d->curve.sens, d->curve.rate, d->curve.exp, d->curve.start);
+    shell_print(sh, "  %s", d->curve.rate ? "active" : "off - raw 1:1 stream");
+    shell_print(sh, "last: dt=%dms v=%u px/20ms", (int)d->curve_last_dt, d->curve_last_v);
+    tps43_curve_print_x(sh, "gain at that v", d->curve_last_gain);
+    shell_print(sh, "gain table:");
+    for (size_t i = 0; i < ARRAY_SIZE(vs); i++) {
+        char label[16];
+
+        snprintf(label, sizeof(label), "v=%-2u", (unsigned int)vs[i]);
+        tps43_curve_print_x(sh, label, power_curve_gain(&d->curve, vs[i]));
+    }
+    shell_print(sh, "histogram: %u samples, max %u px/20ms", d->curve_hist_total,
+                d->curve_hist_max);
+    return 0;
+}
+
+static int tps43_curve_set_field(const struct shell *sh, struct tps43_drv_data *d, char *arg,
+                                 long min, long max, uint16_t *field, const char *name) {
+    long v;
+
+    if (tps43_tp_parse_long(sh, arg, min, max, &v) != 0) {
+        return -EINVAL;
+    }
+
+    *field = (uint16_t)v;
+    power_curve_set(&d->curve, d->curve.sens, d->curve.rate, d->curve.exp, d->curve.start);
+    power_curve_update(&d->curve);
+
+    shell_print(sh, "%s=%ld (Q8.8) curve %s", name, v, d->curve.rate ? "active" : "off");
+    return 0;
+}
+
+static int tps43_curve_cmd_sens(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_curve_set_field(sh, d, argv[1], 1, 4096, &d->curve.sens, "sens");
+}
+
+static int tps43_curve_cmd_rate(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_curve_set_field(sh, d, argv[1], 0, 4096, &d->curve.rate, "rate");
+}
+
+static int tps43_curve_cmd_exp(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_curve_set_field(sh, d, argv[1], 1, 4096, &d->curve.exp, "exp");
+}
+
+static int tps43_curve_cmd_start(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_curve_set_field(sh, d, argv[1], 0, 4096, &d->curve.start, "start");
+}
+
+static int tps43_curve_cmd_off(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    (void)argv;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+
+    d->curve.rate = 0;
+    power_curve_set(&d->curve, d->curve.sens, 0, d->curve.exp, d->curve.start);
+    power_curve_update(&d->curve);
+    shell_print(sh, "curve off - raw 1:1 stream (sens=%u start=%u still apply)",
+                d->curve.sens, d->curve.start);
+    return 0;
+}
+
+static int tps43_curve_hist_cmd_clear(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    (void)argv;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+
+    memset(d->curve_hist, 0, sizeof(d->curve_hist));
+    d->curve_hist_total = 0;
+    d->curve_hist_max = 0;
+    shell_print(sh, "histogram cleared");
+    return 0;
+}
+
+static int tps43_curve_hist_cmd_show(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    (void)argv;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+
+    if (d->curve_hist_total == 0) {
+        shell_print(sh, "no samples - move the finger first");
+        return 0;
+    }
+
+    shell_print(sh, "speed histogram (%u samples, max %u px/20ms):", d->curve_hist_total,
+                d->curve_hist_max);
+    for (size_t i = 0; i < TPS43_CURVE_HIST_BINS; i++) {
+        uint32_t count = d->curve_hist[i];
+
+        if (count == 0) {
+            continue;
+        }
+        uint32_t pct = count * 100u / d->curve_hist_total;
+        uint32_t lo = i * 2u;
+
+        if (i == TPS43_CURVE_HIST_BINS - 1) {
+            shell_print(sh, "  %2u+  : %5u  %u%%", (unsigned int)lo, (unsigned int)count,
+                        (unsigned int)pct);
+        } else {
+            shell_print(sh, "  %2u-%2u: %5u  %u%%", (unsigned int)lo, (unsigned int)(lo + 1),
+                        (unsigned int)count, (unsigned int)pct);
+        }
+    }
+    return 0;
+}
+
+SHELL_STATIC_SUBCMD_SET_CREATE(sub_tps43_curve_hist,
+                               SHELL_CMD(clear, NULL, "Drop the samples",
+                                         tps43_curve_hist_cmd_clear),
+                               SHELL_CMD(show, NULL, "Print the speed histogram",
+                                         tps43_curve_hist_cmd_show),
+                               SHELL_SUBCMD_SET_END);
+
+SHELL_STATIC_SUBCMD_SET_CREATE(sub_tps43_curve,
+                               SHELL_CMD(status, NULL, "Show the curve and its gain table",
+                                         tps43_curve_cmd_status),
+                               SHELL_CMD_ARG(sens, NULL, "<q8.8> master gain (256 = 1.0)",
+                                             tps43_curve_cmd_sens, 2, 0),
+                               SHELL_CMD_ARG(rate, NULL, "<q8.8> shape (0 = off)",
+                                             tps43_curve_cmd_rate, 2, 0),
+                               SHELL_CMD_ARG(exp, NULL, "<q8.8> exponent (256 = linear)",
+                                             tps43_curve_cmd_exp, 2, 0),
+                               SHELL_CMD_ARG(start, NULL, "<q8.8> gain at v=0",
+                                             tps43_curve_cmd_start, 2, 0),
+                               SHELL_CMD(off, NULL, "Disable (rate 0)", tps43_curve_cmd_off),
+                               SHELL_CMD(hist, &sub_tps43_curve_hist, "Speed histogram", NULL),
+                               SHELL_SUBCMD_SET_END);
+
 SHELL_STATIC_SUBCMD_SET_CREATE(
     sub_tps43_tp,
-    SHELL_CMD(status, NULL, "Show trackpoint state", tps43_tp_cmd_status),
-    SHELL_CMD_ARG(mode, NULL, "on|off|toggle", tps43_tp_cmd_mode, 2, 0),
+    SHELL_CMD(status, NULL, "Show trackpoint state", tps43_tp_cmd_status),    SHELL_CMD_ARG(mode, NULL, "on|off|toggle", tps43_tp_cmd_mode, 2, 0),
     SHELL_CMD_ARG(layer, NULL, "<layer>|off (-1 = all)", tps43_tp_cmd_layer, 2, 0),
     SHELL_CMD_ARG(deadzone_mm, NULL, "<diameter_mm> (0.0..20.0)",
                   tps43_tp_cmd_deadzone_mm, 2, 0),
@@ -2382,6 +2650,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
     SHELL_CMD_ARG(mm, NULL, "<counts_per_mm> (1..500)", tps43_tp_cmd_mm, 2, 0),
     SHELL_CMD_ARG(diag, NULL, "on|off|toggle", tps43_tp_cmd_diag, 2, 0),
     SHELL_CMD(reanchor, NULL, "Drop the anchor now", tps43_tp_cmd_reanchor),
+    SHELL_CMD(curve, &sub_tps43_curve, "Pointer acceleration curve", NULL),
     SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(tps43_tp, &sub_tps43_tp, "TPS43 trackpoint tuning", NULL);
