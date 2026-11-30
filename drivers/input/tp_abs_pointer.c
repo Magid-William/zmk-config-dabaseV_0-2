@@ -434,8 +434,11 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 SHELL_CMD_REGISTER(dabase_tp, &tp_sub, "TPS43 absolute-position velocity tuning", NULL);
 #endif
 
+#define TP_LAYER_IDX(i, n) DT_INST_PROP_BY_IDX(n, velocity_layers, i)
+
 #define TP_INST(n)                                                                                 \
-    static const int tp_layers_##n[] = {DT_INST_PROP(n, velocity_layers)};                         \
+    static const int tp_layers_##n[] = {                                                           \
+        LISTIFY(DT_INST_PROP_LEN(n, velocity_layers), TP_LAYER_IDX, (, ), n)};                     \
     static const struct tp_abs_config tp_config_##n = {                                            \
         .layers = tp_layers_##n,                                                                   \
         .layers_len = DT_INST_PROP_LEN(n, velocity_layers),                                        \
