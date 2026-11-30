@@ -813,6 +813,10 @@ static void tps43_work_handler(struct k_work *work) {
             drv_data->export_abs_x = abs_x;
             drv_data->export_abs_y = abs_y;
             drv_data->export_last_ms = now;
+            /* Re-assert the contact state with every frame: a single lost
+             * release/contact edge must not latch the central's velocity
+             * state, and the split notification link does drop events. */
+            input_report_abs(dev, INPUT_ABS_MT_TRACKING_ID, 0, false, K_FOREVER);
             input_report_abs(dev, INPUT_ABS_X, abs_x, false, K_FOREVER);
             input_report_abs(dev, INPUT_ABS_Y, abs_y, false, K_FOREVER);
         }

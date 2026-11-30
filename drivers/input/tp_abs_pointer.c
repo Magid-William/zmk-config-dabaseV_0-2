@@ -282,7 +282,14 @@ static int tp_abs_handle_event(const struct device *dev, struct input_event *eve
     ARG_UNUSED(state);
 
     switch (event->type) {
-    case INPUT_EV_ABS:
+    case INPUT_EV_ABS: {
+        /* A gap in the position stream means the finger left and the release
+         * edge was lost (split notification dropped, pad power cycle). Start
+         * the next contact from scratch instead of latching "touching"
+         * forever: a latched contact makes layer 6 drop the pad's own deltas
+         * while the tick timer is dead, which kills scrolling completely. */
+        bool gap = (now - d->last_abs_ms) > TP_RESYNC_MS;
+
         d->input_dev = event->dev;
         d->last_abs_ms = now;
 
@@ -302,27 +309,33 @@ static int tp_abs_handle_event(const struct device *dev, struct input_event *eve
             }
             break;
         case INPUT_ABS_X:
-            d->abs_x = event->value;
-            d->have_x = true;
+        case INPUT_ABS_Y:
             /* The pad only exports position while a finger is down, so a
              * position frame also means "touching". Needed when the finger
-             * landed before the velocity layer was pressed: the tracking-id
+             * landed before the velocity layer was pressed (the tracking-id
              * edge happened on a layer where this processor is not in the
-             * chain. */
-            if (!d->touching) {
+             * chain) and to recover from a lost release edge. */
+            if (gap || !d->touching) {
                 d->touching = true;
                 d->have_anchor = false;
+                d->rem_x = d->rem_y = 0.0f;
+            }
+            if (!k_work_delayable_is_pending(&d->timer)) {
                 k_work_reschedule(&d->timer, K_MSEC(TP_TICK_MS));
             }
-            break;
-        case INPUT_ABS_Y:
-            d->abs_y = event->value;
-            d->have_y = true;
+            if (event->code == INPUT_ABS_X) {
+                d->abs_x = event->value;
+                d->have_x = true;
+            } else {
+                d->abs_y = event->value;
+                d->have_y = true;
+            }
             break;
         default:
             break;
         }
         return ZMK_INPUT_PROC_CONTINUE;
+    }
 
     case INPUT_EV_REL:
         if (event->code == TP_INJECT_MARKER) {
@@ -344,8 +357,11 @@ static int tp_abs_handle_event(const struct device *dev, struct input_event *eve
             return ZMK_INPUT_PROC_CONTINUE;
         }
 
-        if (!d->touching || !tp_velocity_layer_active(d)) {
-            /* Not our frame: this is the pad's own 1:1 delta. Leave it. */
+        if (!d->touching || !tp_velocity_layer_active(d) ||
+            !k_work_delayable_is_pending(&d->timer)) {
+            /* Not our frame, or the tick timer is not running: leave the
+             * pad's own 1:1 delta in place. Dropping it while nothing
+             * replaces it is what makes scrolling stop dead. */
             return ZMK_INPUT_PROC_CONTINUE;
         }
 
