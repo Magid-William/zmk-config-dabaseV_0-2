@@ -10,9 +10,15 @@ description: |
 
 compatible: "dabase,tp-abs-pointer"
 
-include: ip_zero_param.yaml
-
 properties:
+  "#input-processor-cells":
+    type: int
+    required: true
+    const: 0
+
+  track-remainders:
+    type: boolean
+
   velocity-layers:
     type: array
     required: true

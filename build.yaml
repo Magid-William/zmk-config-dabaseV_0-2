@@ -41,3 +41,7 @@ include:
     shield: settings_reset
   - board: xiao_ble/nrf52840
     shield: settings_reset
+    # Without an explicit artifact-name the workflow derives
+    # "settings_reset-xiao_ble/nrf52840-zmk", and the slash breaks the rename
+    # step.
+    artifact-name: settings_reset_xiao
