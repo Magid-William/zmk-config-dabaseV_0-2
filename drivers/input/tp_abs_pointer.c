@@ -78,6 +78,7 @@ struct tp_abs_data {
     bool have_anchor;
     bool have_x;
     bool have_y;
+    int32_t contact_id;
 
     int32_t abs_x;
     int32_t abs_y;
@@ -295,17 +296,27 @@ static int tp_abs_handle_event(const struct device *dev, struct input_event *eve
 
         switch (event->code) {
         case INPUT_ABS_MT_TRACKING_ID:
-            /* 0 is a valid id for the first contact; only -1 means lifted. */
+            /* Contact ids count up per touch and -1 means lifted. A repeated
+             * id is the same contact, so a lost release edge just leaves
+             * "touching" stale (harmless: no frames means no tick) while the
+             * next contact still re-anchors, because its id differs. */
             if (event->value < 0) {
                 d->touching = false;
                 d->have_anchor = false;
                 d->have_x = d->have_y = false;
                 d->rem_x = d->rem_y = 0.0f;
                 k_work_cancel_delayable(&d->timer);
-            } else {
+            } else if (event->value != d->contact_id) {
+                d->contact_id = event->value;
                 d->touching = true;
                 d->have_anchor = false;
+                d->rem_x = d->rem_y = 0.0f;
                 k_work_reschedule(&d->timer, K_MSEC(TP_TICK_MS));
+            } else {
+                d->touching = true;
+                if (!k_work_delayable_is_pending(&d->timer)) {
+                    k_work_reschedule(&d->timer, K_MSEC(TP_TICK_MS));
+                }
             }
             break;
         case INPUT_ABS_X:
@@ -395,8 +406,8 @@ static struct zmk_input_processor_driver_api tp_abs_api = {
 static int tp_shell_status(const struct shell *sh, size_t argc, char **argv) {
     struct tp_abs_data *d = DEVICE_DT_INST_GET(0)->data;
 
-    shell_print(sh, "touch:%d anchor:%d pos:%d,%d anchor_at:%d,%d", d->touching, d->have_anchor,
-                d->abs_x, d->abs_y, d->anchor_x, d->anchor_y);
+    shell_print(sh, "touch:%d id:%d anchor:%d pos:%d,%d anchor_at:%d,%d", d->touching,
+                d->contact_id, d->have_anchor, d->abs_x, d->abs_y, d->anchor_x, d->anchor_y);
     shell_print(sh, "deadzone:%d counts  radius:%d counts  speed:%d px/s", d->deadzone_counts,
                 d->radius_counts, d->max_speed);
     shell_print(sh, "velocity layers (%d):", (int)d->config->layers_len);

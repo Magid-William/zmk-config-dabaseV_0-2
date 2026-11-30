@@ -288,7 +288,9 @@ struct tps43_drv_data {
 #if IS_ENABLED(CONFIG_INPUT_TPS43_EXPORT_ABS)
     /* dongle topology: absolute position + contact state published on the
      * ABS channel, which ZMK's input listener ignores. The split central's
-     * velocity processor is the only consumer. */
+     * velocity processor is the only consumer. Contact ids increase per
+     * touch, so a lost edge cannot strand the central's anchor. */
+    int32_t export_contact_id;
     int32_t export_abs_x;
     int32_t export_abs_y;
     bool export_touching;

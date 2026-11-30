@@ -806,8 +806,11 @@ static void tps43_work_handler(struct k_work *work) {
         if (is_touching != drv_data->export_touching) {
             drv_data->export_touching = is_touching;
             drv_data->export_last_ms = now;
-            input_report_abs(dev, INPUT_ABS_MT_TRACKING_ID, is_touching ? 0 : -1, false,
-                             K_FOREVER);
+            if (is_touching && drv_data->export_contact_id < INT32_MAX) {
+                drv_data->export_contact_id++;
+            }
+            input_report_abs(dev, INPUT_ABS_MT_TRACKING_ID,
+                             is_touching ? drv_data->export_contact_id : -1, false, K_FOREVER);
         }
 
         if (is_touching && (now - drv_data->export_last_ms) >=
@@ -815,6 +818,13 @@ static void tps43_work_handler(struct k_work *work) {
             drv_data->export_last_ms = now;
             drv_data->export_abs_x = abs_x;
             drv_data->export_abs_y = abs_y;
+            /* The contact id travels with every frame. A split notification
+             * can be lost, and a lost *release* used to leave the central
+             * anchored at the previous landing point (the "circle" never
+             * clearing). With the id repeated, the next contact is still
+             * recognised as a new one. */
+            input_report_abs(dev, INPUT_ABS_MT_TRACKING_ID, drv_data->export_contact_id, false,
+                             K_FOREVER);
             input_report_abs(dev, INPUT_ABS_X, abs_x, false, K_FOREVER);
             input_report_abs(dev, INPUT_ABS_Y, abs_y, false, K_FOREVER);
         }
