@@ -304,6 +304,16 @@ static int tp_abs_handle_event(const struct device *dev, struct input_event *eve
         case INPUT_ABS_X:
             d->abs_x = event->value;
             d->have_x = true;
+            /* The pad only exports position while a finger is down, so a
+             * position frame also means "touching". Needed when the finger
+             * landed before the velocity layer was pressed: the tracking-id
+             * edge happened on a layer where this processor is not in the
+             * chain. */
+            if (!d->touching) {
+                d->touching = true;
+                d->have_anchor = false;
+                k_work_reschedule(&d->timer, K_MSEC(TP_TICK_MS));
+            }
             break;
         case INPUT_ABS_Y:
             d->abs_y = event->value;
