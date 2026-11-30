@@ -266,6 +266,7 @@ struct tps43_config {
     uint16_t curve_exponent;
     uint16_t curve_start;
     uint16_t curve_max;
+    uint16_t curve_tau;
 };
 
 /* Speed histogram bins (2 px/20 ms each, last bin = 48+). */
@@ -308,6 +309,11 @@ struct tps43_drv_data {
     int32_t curve_last_dt;
     uint16_t curve_last_v;
     uint16_t curve_last_gain;
+    /* Time-filtered speed: the pad's gated deltas swing between 3 and 15
+     * counts frame to frame during one steady movement, which made the
+     * curve flip from crawl to ceiling in a single frame. */
+    uint16_t curve_tau;
+    uint16_t curve_v_filt;
     uint32_t curve_hist[TPS43_CURVE_HIST_BINS];
     uint32_t curve_hist_total;
     uint16_t curve_hist_max;

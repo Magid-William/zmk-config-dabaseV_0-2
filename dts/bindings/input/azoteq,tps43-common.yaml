@@ -448,3 +448,15 @@ properties:
       dabase_v2: Power curve gain ceiling (Q8.8, 2048 = 8.0x, the LUT clamp).
       The curve rises until it reaches this value and then stays there, which
       keeps a fast flick from overshooting. 435 = 1.7x.
+
+  curve-tau:
+    type: int
+    required: false
+    default: 0
+    description: |
+      dabase_v2: time constant in ms for filtering the measured finger speed
+      before the curve. The gated pad deltas swing widely frame to frame, so
+      without this the gain jumps between crawl and ceiling within one frame.
+      The filter rises with this constant and decays with a fixed 12 ms, so
+      speeding up is gradual while slowing down returns to precision at once.
+      0 disables the filter.

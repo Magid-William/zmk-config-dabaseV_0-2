@@ -109,11 +109,19 @@
          *   v=12 0.15x   v=16 0.26x   v=24 0.54x   v=32 0.92x
          *   v=40+ 1.70x (ceiling)
          * Slow movement crawls, normal speed is close to 1:1, flicks stop
-         * overshooting. Tune live with `tps43_tp curve ...`. */
+         * overshooting. Tune live with `tps43_tp curve ...`.
+         *
+         * The speed filter (curve-tau) exists because the pad's gated deltas
+         * swing between 3 and 15 counts inside one steady movement: without
+         * it the gain jumps from 0.02x to the 1.7x ceiling in a single frame
+         * and the slow-to-fast transition is one frame wide. Rise is 45 ms,
+         * decay is a fixed 12 ms (speeding up is gradual, slowing down is
+         * immediate). */
         curve-sens = <300>;
         curve-rate = <7>;
         curve-exponent = <470>;
         curve-start = <0>;
         curve-max = <435>;
+        curve-tau = <45>;
     };
 };

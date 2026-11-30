@@ -1056,30 +1056,69 @@ static void tps43_work_handler(struct k_work *work) {
                 drv_data->curve_last_ms = now_ms;
                 drv_data->curve_last_dt = dt;
 
-                uint32_t v = (uint32_t)power_curve_magnitude(cx, cy) * 20u / (uint32_t)dt;
-                if (v > UINT16_MAX) {
-                    v = UINT16_MAX;
+                uint32_t v_raw = (uint32_t)power_curve_magnitude(cx, cy) * 20u / (uint32_t)dt;
+                if (v_raw > UINT16_MAX) {
+                    v_raw = UINT16_MAX;
                 }
 
-                uint32_t bin = v / 2u;
+                /* Time filter on the measured speed. The gated pad deltas
+                 * swing between 3 and 15 counts inside one steady movement,
+                 * so the raw speed would jump from crawl to ceiling in a
+                 * single frame. Rise with curve_tau (a gradual ramp into
+                 * speed) and fall with a short 12 ms constant, so slowing
+                 * down returns to precision immediately. tau 0 = off. */
+                if (drv_data->curve_tau == 0) {
+                    drv_data->curve_v_filt = (uint16_t)v_raw;
+                } else {
+                    uint32_t tau = drv_data->curve_tau;
+
+                    if (v_raw <= drv_data->curve_v_filt && tau > 12u) {
+                        tau = 12u;
+                    }
+
+                    uint32_t a = (uint32_t)dt * 256u / tau;
+                    if (a == 0 && v_raw != drv_data->curve_v_filt) {
+                        a = 1;
+                    }
+                    if (a > 256u) {
+                        a = 256u;
+                    }
+
+                    int32_t nv = ((int32_t)drv_data->curve_v_filt * (int32_t)(256u - a) +
+                                  (int32_t)v_raw * (int32_t)a + 128) >> 8;
+                    if (nv < 0) {
+                        nv = 0;
+                    }
+                    if (nv > UINT16_MAX) {
+                        nv = UINT16_MAX;
+                    }
+                    drv_data->curve_v_filt = (uint16_t)nv;
+                }
+
+                uint32_t v = drv_data->curve_v_filt;
+
+                /* Histogram on the raw speed: it is a measurement of the
+                 * finger, not of the filter. */
+                uint32_t bin = v_raw / 2u;
                 if (bin >= TPS43_CURVE_HIST_BINS) {
                     bin = TPS43_CURVE_HIST_BINS - 1;
                 }
                 drv_data->curve_hist[bin]++;
                 drv_data->curve_hist_total++;
-                if (v > drv_data->curve_hist_max) {
-                    drv_data->curve_hist_max = (uint16_t)v;
+                if (v_raw > drv_data->curve_hist_max) {
+                    drv_data->curve_hist_max = (uint16_t)v_raw;
                 }
 
                 int16_t qx, qy;
                 power_curve_apply(&drv_data->curve, cx, cy, (uint16_t)v, &qx, &qy);
-                drv_data->curve_last_v = (uint16_t)v;
+                drv_data->curve_last_v = (uint16_t)v_raw;
                 drv_data->curve_last_gain = power_curve_gain(&drv_data->curve, (uint16_t)v);
 
                 if (drv_data->tp_diag) {
-                    LOG_INF("curve dt=%d v=%u gain=%u in=%d,%d out=%d,%d", (int)dt,
-                            (unsigned int)v, (unsigned int)drv_data->curve_last_gain, (int)cx,
-                            (int)cy, (int)qx, (int)qy);
+                    LOG_INF("curve dt=%d v=%u filt=%u gain=%u in=%d,%d out=%d,%d", (int)dt,
+                            (unsigned int)v_raw, (unsigned int)v,
+                            (unsigned int)drv_data->curve_last_gain, (int)cx, (int)cy, (int)qx,
+                            (int)qy);
                 }
 
                 cx = qx;
@@ -1161,6 +1200,8 @@ static int tps43_reset_values(const struct device *dev) {
     drv_data->curve_last_dt = 0;
     drv_data->curve_last_v = 0;
     drv_data->curve_last_gain = 0;
+    drv_data->curve_tau = config->curve_tau;
+    drv_data->curve_v_filt = 0;
     memset(drv_data->curve_hist, 0, sizeof(drv_data->curve_hist));
     drv_data->curve_hist_total = 0;
     drv_data->curve_hist_max = 0;
@@ -2131,6 +2172,7 @@ static int tps43_init(const struct device *dev) {
         .curve_exponent = DT_INST_PROP_OR(inst, curve_exponent, 256),                                \
         .curve_start = DT_INST_PROP_OR(inst, curve_start, 256),                                      \
         .curve_max = DT_INST_PROP_OR(inst, curve_max, 2048),                                         \
+        .curve_tau = DT_INST_PROP_OR(inst, curve_tau, 0),                                            \
     };                                                                                               \
                                                                                                      \
     DEVICE_DT_INST_DEFINE(inst, tps43_init, NULL, &tps43_##inst##_drvdata, &tps43_##inst##_config,   \
@@ -2475,7 +2517,8 @@ static int tps43_curve_cmd_status(const struct shell *sh, size_t argc, char **ar
     shell_print(sh, "curve: sens=%u rate=%u exp=%u start=%u max=%u (Q8.8; 256=1.0; rate 0 = off)",
                 d->curve.sens, d->curve.rate, d->curve.exp, d->curve.start, d->curve.max);
     shell_print(sh, "  %s", d->curve.rate ? "active" : "off - raw 1:1 stream");
-    shell_print(sh, "last: dt=%dms v=%u px/20ms", (int)d->curve_last_dt, d->curve_last_v);
+    shell_print(sh, "last: dt=%dms v=%u filt=%u px/20ms (tau %u ms)", (int)d->curve_last_dt,
+                d->curve_last_v, d->curve_v_filt, d->curve_tau);
     tps43_curve_print_x(sh, "gain at that v", d->curve_last_gain);
     shell_print(sh, "gain table:");
     for (size_t i = 0; i < ARRAY_SIZE(vs); i++) {
@@ -2554,6 +2597,25 @@ static int tps43_curve_cmd_max(const struct shell *sh, size_t argc, char **argv)
         return -ENODEV;
     }
     return tps43_curve_set_field(sh, d, argv[1], 1, 4096, &d->curve.max, "max");
+}
+
+static int tps43_curve_cmd_smooth(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+    long v;
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    if (tps43_tp_parse_long(sh, argv[1], 0, 500, &v) != 0) {
+        return -EINVAL;
+    }
+
+    d->curve_tau = (uint16_t)v;
+    d->curve_v_filt = 0;
+    shell_print(sh, "smooth=%ld ms%s", v,
+                v == 0 ? " (raw speed, no filter)" : " (rise; decay is 12 ms)");
+    return 0;
 }
 
 static int tps43_curve_cmd_off(const struct shell *sh, size_t argc, char **argv) {
@@ -2645,6 +2707,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_tps43_curve,
                                              tps43_curve_cmd_start, 2, 0),
                                SHELL_CMD_ARG(max, NULL, "<q8.8> gain ceiling",
                                              tps43_curve_cmd_max, 2, 0),
+                               SHELL_CMD_ARG(smooth, NULL, "<ms> speed filter, 0 = off",
+                                             tps43_curve_cmd_smooth, 2, 0),
                                SHELL_CMD(off, NULL, "Disable (rate 0)", tps43_curve_cmd_off),
                                SHELL_CMD(hist, &sub_tps43_curve_hist, "Speed histogram", NULL),
                                SHELL_SUBCMD_SET_END);
