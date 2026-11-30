@@ -800,21 +800,24 @@ static void tps43_work_handler(struct k_work *work) {
      * ever sees an edge on a change, and the position is decimated to
      * CONFIG_INPUT_TPS43_EXPORT_ABS_INTERVAL_MS - velocity does not need
      * more than ~25 updates a second, and the centre re-anchors on contact. */
-    if (abs_x != 0xFFFF && abs_y != 0xFFFF) {
+    /* The contact edge must not depend on a valid coordinate: the pad reports
+     * 0xFFFF/0xFFFF when it has no position, which is exactly the state at
+     * finger lift. That guard used to swallow the release event. */
+    if (is_touching != drv_data->export_touching) {
+        drv_data->export_touching = is_touching;
+        drv_data->export_last_ms = k_uptime_get();
+        if (is_touching && drv_data->export_contact_id < INT32_MAX) {
+            drv_data->export_contact_id++;
+        }
+        input_report_abs(dev, INPUT_ABS_MT_TRACKING_ID,
+                         is_touching ? drv_data->export_contact_id : -1, false, K_FOREVER);
+    }
+
+    if (is_touching && abs_x != 0xFFFF && abs_y != 0xFFFF) {
         int64_t now = k_uptime_get();
 
-        if (is_touching != drv_data->export_touching) {
-            drv_data->export_touching = is_touching;
-            drv_data->export_last_ms = now;
-            if (is_touching && drv_data->export_contact_id < INT32_MAX) {
-                drv_data->export_contact_id++;
-            }
-            input_report_abs(dev, INPUT_ABS_MT_TRACKING_ID,
-                             is_touching ? drv_data->export_contact_id : -1, false, K_FOREVER);
-        }
-
-        if (is_touching && (now - drv_data->export_last_ms) >=
-                               CONFIG_INPUT_TPS43_EXPORT_ABS_INTERVAL_MS) {
+        if ((now - drv_data->export_last_ms) >=
+            CONFIG_INPUT_TPS43_EXPORT_ABS_INTERVAL_MS) {
             drv_data->export_last_ms = now;
             drv_data->export_abs_x = abs_x;
             drv_data->export_abs_y = abs_y;
