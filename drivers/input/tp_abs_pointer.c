@@ -288,7 +288,8 @@ static int tp_abs_handle_event(const struct device *dev, struct input_event *eve
 
         switch (event->code) {
         case INPUT_ABS_MT_TRACKING_ID:
-            if (event->value <= 0) {
+            /* 0 is a valid id for the first contact; only -1 means lifted. */
+            if (event->value < 0) {
                 d->touching = false;
                 d->have_anchor = false;
                 d->have_x = d->have_y = false;
