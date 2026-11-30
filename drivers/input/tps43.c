@@ -16,6 +16,7 @@
 #include <errno.h>
 
 #include "tps43.h"
+#include "tps43_abs.h"
 
 #if IS_ENABLED(CONFIG_SHELL) && DT_HAS_COMPAT_STATUS_OKAY(azoteq_tps43)
 #include <zephyr/shell/shell.h>

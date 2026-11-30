@@ -28,6 +28,7 @@
 #define DT_DRV_COMPAT dabase_tp_abs_pointer
 
 #include <math.h>
+#include <stdlib.h>
 
 #include <zephyr/device.h>
 #include <zephyr/dt-bindings/input/input-event-codes.h>
@@ -35,6 +36,8 @@
 #include <zephyr/kernel.h>
 #include <drivers/input_processor.h>
 #include <zmk/keymap.h>
+
+#include "tps43_abs.h"
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
@@ -273,6 +276,10 @@ static int tp_abs_handle_event(const struct device *dev, struct input_event *eve
     struct tp_abs_data *d = dev->data;
     int64_t now = k_uptime_get();
 
+    ARG_UNUSED(param1);
+    ARG_UNUSED(param2);
+    ARG_UNUSED(state);
+
     switch (event->type) {
     case INPUT_EV_ABS:
         d->input_dev = event->dev;
@@ -421,7 +428,7 @@ SHELL_CMD_REGISTER(dabase_tp, &tp_sub, "TPS43 absolute-position velocity tuning"
 #endif
 
 #define TP_INST(n)                                                                                 \
-    static const int tp_layers_##n[] = DT_INST_PROP(n, velocity_layers);                           \
+    static const int tp_layers_##n[] = {DT_INST_PROP(n, velocity_layers)};                         \
     static const struct tp_abs_config tp_config_##n = {                                            \
         .layers = tp_layers_##n,                                                                   \
         .layers_len = DT_INST_PROP_LEN(n, velocity_layers),                                        \

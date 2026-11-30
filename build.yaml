@@ -9,11 +9,11 @@ include:
   # exp/tps43-dongle: the xiao_ble dongle is the split central (no keys, USB
   # to the host, 5 standard BLE host profiles). Both nice_nano halves are
   # plain split peripherals.
-  - board: xiao_ble//zmk
+  - board: xiao_ble/nrf52840
     shield: dabase_v2_dongle
     artifact-name: dabase_v2_dongle
 
-  - board: xiao_ble//zmk
+  - board: xiao_ble/nrf52840
     shield: dabase_v2_dongle
     snippet: studio-rpc-usb-uart
     cmake-args: -DCONFIG_ZMK_STUDIO=y
@@ -39,5 +39,5 @@ include:
 
   - board: nice_nano
     shield: settings_reset
-  - board: xiao_ble//zmk
+  - board: xiao_ble/nrf52840
     shield: settings_reset
