@@ -285,6 +285,16 @@ struct tps43_drv_data {
     int64_t last_keepalive_ms;
     bool rail_off;
 
+#if IS_ENABLED(CONFIG_INPUT_TPS43_EXPORT_ABS)
+    /* dongle topology: absolute position + contact state published on the
+     * ABS channel, which ZMK's input listener ignores. The split central's
+     * velocity processor is the only consumer. */
+    int32_t export_abs_x;
+    int32_t export_abs_y;
+    bool export_touching;
+    int64_t export_last_ms;
+#endif
+
     /* dabase_v2 experiment: trackpoint-style velocity from the landing point.
      * The pad's absolute coordinates are used as a virtual joystick: the
      * offset from the point where the finger landed sets the cursor speed.

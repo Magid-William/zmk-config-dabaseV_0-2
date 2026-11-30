@@ -159,4 +159,38 @@ config INPUT_TPS43_TRACKPOINT_COUNTS_PER_MM
       Used by the live shell to convert mm to counts and back. The TPS43
       reports 2048 x 1792 counts over roughly 40 x 35 mm, i.e. 51.2 counts/mm.
 
+config INPUT_TPS43_EXPORT_ABS
+    bool "Export absolute position and contact state on the ABS channel"
+    default n
+    help
+      dabase_v2 dongle topology: publish the pad's absolute coordinates as
+      INPUT_EV_ABS events (INPUT_ABS_X/Y) plus INPUT_ABS_MT_TRACKING_ID for
+      the contact edges. ZMK's input listener ignores ABS, so this has no HID
+      side effect; the events travel over zmk,input-split to the split
+      central, where dabase,tp-abs-pointer uses them to anchor its velocity
+      at the real landing point. Enable on the pad half only.
+
+config INPUT_TPS43_EXPORT_ABS_INTERVAL_MS
+    int "Absolute-position heartbeat while a finger rests (ms)"
+    range 5 200
+    default 20
+    depends on INPUT_TPS43_EXPORT_ABS
+    help
+      dabase_v2: while a finger is in contact the pad reports nothing when it
+      does not move, so the central's velocity processor would starve. The
+      position is re-sent at least this often to keep a tick going.
+
 endif # INPUT_TPS43
+
+config DABASE_TP_ABS_POINTER
+    bool "TrackPoint velocity from a pad's absolute position (split central)"
+    default y
+    depends on DT_HAS_DABASE_TP_ABS_POINTER_ENABLED
+    depends on ZMK_POINTING
+    help
+      dabase_v2: input processor for the split central. Turns the absolute
+      position of a pad that lives on a peripheral into a cursor velocity
+      anchored at the landing point, with a deadzone and a radial speed
+      curve. Only active on the layers listed in `velocity-layers`, so the
+      normal layers keep the pad's own 1:1 relative pointer.
+

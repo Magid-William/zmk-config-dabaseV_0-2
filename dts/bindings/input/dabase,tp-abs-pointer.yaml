@@ -1,0 +1,40 @@
+description: |
+  dabase_v2: TrackPoint-style velocity from the absolute position of a pad
+  that lives on a split peripheral.
+
+  The pad driver publishes INPUT_ABS_X/Y (with INPUT_ABS_MT_TRACKING_ID for
+  the contact edges) over the split link. This processor anchors at the
+  landing point and replaces the pad's relative deltas with a velocity that
+  grows with the offset from that anchor. It only runs on the layers listed
+  in `velocity-layers`.
+
+compatible: "dabase,tp-abs-pointer"
+
+include: ip_zero_param.yaml
+
+properties:
+  velocity-layers:
+    type: array
+    required: true
+    description: |
+      Keymap layers on which the velocity path is active. These are the
+      layers whose listener override maps the pointer to scroll or volume.
+
+  deadzone-counts:
+    type: int
+    default: 38
+    description: |
+      Radius around the landing point, in pad counts, where no movement is
+      emitted. 38 counts is about 0.75 mm (1.5 mm diameter) on the TPS43.
+
+  radius-counts:
+    type: int
+    default: 512
+    description: |
+      Offset from the landing point, in pad counts, where the speed curve
+      reaches its nominal maximum. 512 counts is about 10 mm.
+
+  max-speed:
+    type: int
+    default: 1000
+    description: Cursor speed at the full-speed radius, in px/s.

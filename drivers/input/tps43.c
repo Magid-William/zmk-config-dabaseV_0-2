@@ -786,8 +786,41 @@ static void tps43_work_handler(struct k_work *work) {
         }
     }
 
+#if IS_ENABLED(CONFIG_INPUT_TPS43_EXPORT_ABS)
+    /* dongle topology: publish the pad's absolute position and the contact
+     * state on the ABS channel. ZMK's input listener ignores ABS completely
+     * (handle_abs_code is empty), so this has no HID side effect, and
+     * zmk,input-split forwards it verbatim to the split central, where
+     * dabase,tp-abs-pointer anchors its velocity at the real landing point.
+     *
+     * No sync flag on any of these: a sync would make the listener send an
+     * empty HID mouse report. The heartbeat (moved || due) keeps a tick
+     * coming while the finger rests, which is what lets the central keep
+     * emitting velocity without the pad reporting movement. */
+    if (abs_x != 0xFFFF && abs_y != 0xFFFF) {
+        int64_t now = k_uptime_get();
+        bool moved = abs_x != drv_data->export_abs_x || abs_y != drv_data->export_abs_y;
+        bool due = (now - drv_data->export_last_ms) >=
+                   CONFIG_INPUT_TPS43_EXPORT_ABS_INTERVAL_MS;
+
+        if (is_touching != drv_data->export_touching) {
+            drv_data->export_touching = is_touching;
+            drv_data->export_last_ms = now;
+            input_report_abs(dev, INPUT_ABS_MT_TRACKING_ID, is_touching ? 0 : -1, false,
+                             K_FOREVER);
+        } else if (is_touching && (moved || due)) {
+            drv_data->export_abs_x = abs_x;
+            drv_data->export_abs_y = abs_y;
+            drv_data->export_last_ms = now;
+            input_report_abs(dev, INPUT_ABS_X, abs_x, false, K_FOREVER);
+            input_report_abs(dev, INPUT_ABS_Y, abs_y, false, K_FOREVER);
+        }
+    }
+#endif
+
     /* dabase_v2 experiment: absolute-position velocity mode. The raw relative
      * path below stays available by turning the mode off from the shell. */
+
     drv_data->tp_abs_x = abs_x;
     drv_data->tp_abs_y = abs_y;
     tps43_trackpoint_diag(drv_data, abs_x, abs_y, num_fingers, is_touching);
