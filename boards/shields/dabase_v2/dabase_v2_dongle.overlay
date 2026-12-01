@@ -84,13 +84,14 @@
 
 / {
     /* Turns the pad's absolute position (proxied over the split link) into a
-     * cursor velocity anchored at the landing point. Only runs on the layers
-     * below, where that velocity is mapped to scrolling or volume. */
+     * cursor velocity anchored at the landing point. Scrolling only: layer 6,
+     * i.e. hold J. Layer 7 (hold K) deliberately stays out of it, so volume
+     * follows the finger's own deltas instead of the anchored velocity model. */
     tp_abs_pointer: tp_abs_pointer {
         compatible = "dabase,tp-abs-pointer";
         #input-processor-cells = <0>;
 
-        velocity-layers = <6 7>;
+        velocity-layers = <6>;
         deadzone-counts = <38>;
         radius-counts = <512>;
         max-speed = <1000>;
@@ -152,8 +153,8 @@
         };
 
         /* Hold K (layer 7) -> finger movement becomes volume: Y-invert so
-         * up = louder. The pointer processor runs first, then the keybind
-         * override turns the deltas into volume taps and volume_move_zero
+         * up = louder. No velocity processor here (velocity-layers is <6>),
+         * so the keybind override sees the pad's raw deltas; volume_move_zero
          * scales X/Y to 0 so the cursor stays put. */
         volume_override {
             layers = <7>;
