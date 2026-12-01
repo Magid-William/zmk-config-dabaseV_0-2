@@ -502,6 +502,97 @@ static float tps43_tp_curve(float x) {
     return h00 * py[i] + h10 * h * tangent0 + h01 * py[i + 1] + h11 * h * tangent1;
 }
 
+/* ============================================================
+ * dabase_v2: fixed-cadence emitter
+ *
+ * Movement is accumulated in pend_x/pend_y and released on a k_timer at a
+ * constant rate, so the host sees evenly spaced packets of even size no
+ * matter how the chip batches its reports. Both this work and the poll run
+ * on the system workqueue, so they never touch pend_* concurrently.
+ * ============================================================ */
+
+static void tps43_emit_flush(struct tps43_drv_data *drv_data) {
+    if (drv_data->pend_x == 0 && drv_data->pend_y == 0) {
+        return;
+    }
+
+    int16_t ex = (int16_t)CLAMP(drv_data->pend_x, INT16_MIN, INT16_MAX);
+    int16_t ey = (int16_t)CLAMP(drv_data->pend_y, INT16_MIN, INT16_MAX);
+
+    drv_data->pend_x = 0;
+    drv_data->pend_y = 0;
+
+    input_report_rel(drv_data->dev, INPUT_REL_X, ex, false, K_FOREVER);
+    input_report_rel(drv_data->dev, INPUT_REL_Y, ey, true, K_FOREVER);
+}
+
+static void tps43_emit_work_handler(struct k_work *work) {
+    struct tps43_drv_data *drv_data = CONTAINER_OF(work, struct tps43_drv_data, emit_work);
+    int32_t px = drv_data->pend_x;
+    int32_t py = drv_data->pend_y;
+
+    if (px == 0 && py == 0) {
+        return;
+    }
+
+    int32_t ax = px < 0 ? -px : px;
+    int32_t ay = py < 0 ? -py : py;
+    int32_t mag = ax > ay ? ax : ay;
+    int32_t lag = drv_data->emit_lag > 0 ? drv_data->emit_lag : 1;
+    int32_t q;
+
+    if (mag > lag) {
+        /* Too far behind: release down to the lag limit in this tick. */
+        q = (int32_t)((int64_t)256 * lag / mag);
+        if (q < 48) {
+            q = 48;
+        }
+    } else {
+        q = drv_data->emit_drain;
+    }
+
+    int32_t ex = px * q / 256;
+    int32_t ey = py * q / 256;
+
+    if (ex == 0 && ey == 0) {
+        /* always make progress, on the dominant axis */
+        if (ax >= ay) {
+            ex = px > 0 ? 1 : -1;
+        } else {
+            ey = py > 0 ? 1 : -1;
+        }
+    }
+
+    drv_data->pend_x -= ex;
+    drv_data->pend_y -= ey;
+
+    input_report_rel(drv_data->dev, INPUT_REL_X, (int16_t)ex, false, K_FOREVER);
+    input_report_rel(drv_data->dev, INPUT_REL_Y, (int16_t)ey, true, K_FOREVER);
+}
+
+static void tps43_emit_expiry(struct k_timer *timer) {
+    struct tps43_drv_data *drv_data = CONTAINER_OF(timer, struct tps43_drv_data, emit_timer);
+
+    k_work_submit(&drv_data->emit_work);
+}
+
+static void tps43_emit_reschedule(struct tps43_drv_data *drv_data, bool touching) {
+    k_timer_stop(&drv_data->emit_timer);
+
+    if (drv_data->emit_ms == 0) {
+        tps43_emit_flush(drv_data);
+        return;
+    }
+
+    if (touching) {
+        k_timer_start(&drv_data->emit_timer, K_MSEC(drv_data->emit_ms),
+                      K_MSEC(drv_data->emit_ms));
+    } else {
+        /* finger up: hand over whatever is still held, then go quiet */
+        tps43_emit_flush(drv_data);
+    }
+}
+
 static void tps43_trackpoint_update(const struct device *dev, struct tps43_drv_data *drv_data,
                                     int32_t abs_x, int32_t abs_y, uint8_t num_fingers,
                                     bool is_touching) {
@@ -714,14 +805,15 @@ static void tps43_work_handler(struct k_work *work) {
     int32_t abs_x = (int32_t)((touch_data[9] << 8) | touch_data[10]);
     int32_t abs_y = (int32_t)((touch_data[11] << 8) | touch_data[12]);
 
-#if CONFIG_INPUT_TPS43_JITTER_MIN_RUN > 1
-    /* dabase_v2: a report with no movement ends a movement run. */
-    if (rel_x == 0 && rel_y == 0) {
-        drv_data->gate_run = 0;
-    } else if (drv_data->gate_run < UINT8_MAX) {
-        drv_data->gate_run++;
+    /* dabase_v2: a report with no movement ends a movement run. Runtime
+     * configurable so the shell can A/B it (min_run <= 1 disables). */
+    if (drv_data->jitter_min_run > 1) {
+        if (rel_x == 0 && rel_y == 0) {
+            drv_data->gate_run = 0;
+        } else if (drv_data->gate_run < UINT8_MAX) {
+            drv_data->gate_run++;
+        }
     }
-#endif
 
 #if IS_ENABLED(CONFIG_INPUT_TPS43_RAW_DIAG)
     /* dabase_v2 bring-up: show the raw report window when something moves,
@@ -786,6 +878,7 @@ static void tps43_work_handler(struct k_work *work) {
         if (!is_touching) {
             tps43_trackpoint_forget(drv_data);
         }
+        tps43_emit_reschedule(drv_data, is_touching);
     }
 
 #if IS_ENABLED(CONFIG_INPUT_TPS43_EXPORT_ABS)
@@ -982,33 +1075,24 @@ static void tps43_work_handler(struct k_work *work) {
             int16_t move_x = rel_x;
             int16_t move_y = rel_y;
 
-#if CONFIG_INPUT_TPS43_JITTER_MIN_RUN > 1
-            /* dabase_v2: isolated one-report blips are sensor noise, not a
-             * finger movement. On the layer-6 scroll path the same counts
-             * become full wheel ticks, so they cannot be left in. A real
-             * movement keeps the run going, because the pad accumulates its
-             * delta since the previous read. */
-            bool run_ok = drv_data->gate_run >= CONFIG_INPUT_TPS43_JITTER_MIN_RUN;
+            bool run_ok = drv_data->jitter_min_run <= 1 ||
+                          drv_data->gate_run >= drv_data->jitter_min_run;
             if (!run_ok) {
                 drv_data->gate_x = 0;
                 drv_data->gate_y = 0;
                 move_x = 0;
                 move_y = 0;
             }
-#else
-            const bool run_ok = true;
-#endif
 
-#if CONFIG_INPUT_TPS43_JITTER_GATE_COUNTS > 0
-            if (run_ok) {
+            if (run_ok && drv_data->jitter_gate > 0) {
                 /* Accumulate sub-threshold deltas per axis and only let them
                  * through once an axis reaches the threshold, so +1/-1 sensor
                  * noise nets to zero instead of driving the remainder
                  * accumulator into 1 px steps. */
                 drv_data->gate_x += rel_x;
                 drv_data->gate_y += rel_y;
-                if (abs(drv_data->gate_x) < CONFIG_INPUT_TPS43_JITTER_GATE_COUNTS &&
-                    abs(drv_data->gate_y) < CONFIG_INPUT_TPS43_JITTER_GATE_COUNTS) {
+                if (abs(drv_data->gate_x) < drv_data->jitter_gate &&
+                    abs(drv_data->gate_y) < drv_data->jitter_gate) {
                     move_x = 0;
                     move_y = 0;
                 } else {
@@ -1018,7 +1102,6 @@ static void tps43_work_handler(struct k_work *work) {
                     drv_data->gate_y = 0;
                 }
             }
-#endif
 
             /* Normal cursor movement, scaled by `sensitivity` percent.
              * dabase_v2 patch: carry the sub-count remainder per axis, so
@@ -1115,10 +1198,10 @@ static void tps43_work_handler(struct k_work *work) {
                 drv_data->curve_last_gain = power_curve_gain(&drv_data->curve, (uint16_t)v);
 
                 if (drv_data->tp_diag) {
-                    LOG_INF("curve dt=%d v=%u filt=%u gain=%u in=%d,%d out=%d,%d", (int)dt,
-                            (unsigned int)v_raw, (unsigned int)v,
-                            (unsigned int)drv_data->curve_last_gain, (int)cx, (int)cy, (int)qx,
-                            (int)qy);
+                    LOG_INF("curve abs=%d,%d dt=%d v=%u filt=%u gain=%u in=%d,%d out=%d,%d",
+                            (int)abs_x, (int)abs_y, (int)dt, (unsigned int)v_raw,
+                            (unsigned int)v, (unsigned int)drv_data->curve_last_gain, (int)cx,
+                            (int)cy, (int)qx, (int)qy);
                 }
 
                 cx = qx;
@@ -1126,9 +1209,15 @@ static void tps43_work_handler(struct k_work *work) {
             }
 
             if (cx != 0 || cy != 0) {
-                LOG_DBG("Sending movement: dx=%d, dy=%d", (int)cx, (int)cy);
-                input_report_rel(dev, INPUT_REL_X, cx, false, K_FOREVER);
-                input_report_rel(dev, INPUT_REL_Y, cy, true, K_FOREVER);
+                if (drv_data->emit_ms > 0) {
+                    /* held for the fixed-cadence emitter */
+                    drv_data->pend_x += cx;
+                    drv_data->pend_y += cy;
+                } else {
+                    LOG_DBG("Sending movement: dx=%d, dy=%d", (int)cx, (int)cy);
+                    input_report_rel(dev, INPUT_REL_X, cx, false, K_FOREVER);
+                    input_report_rel(dev, INPUT_REL_Y, cy, true, K_FOREVER);
+                }
             }
         }
     }
@@ -1144,9 +1233,32 @@ done:
     /* dabase_v2 patch: poll again (fast while touched, slow while idle).
      * Runs on the system workqueue, so this read has already finished. */
     if (drv_data->polling && drv_data->device_ready && !drv_data->suspended) {
-        k_work_reschedule(&drv_data->poll_work,
-                          K_MSEC(drv_data->touching ? TPS43_POLL_ACTIVE_MS
-                                                    : TPS43_POLL_IDLE_MS));
+        int64_t poll_now = k_uptime_get();
+        int32_t period = drv_data->touching ? (int32_t)drv_data->poll_ms
+                                            : CONFIG_INPUT_TPS43_POLL_IDLE_INTERVAL_MS;
+
+        if (period < 1) {
+            period = 1;
+        }
+
+        /* Deadline scheduling: the previous version waited a full period
+         * after the I2C read returned, so the period became poll + bus time
+         * and drifted (measured 12-25 ms against a 10 ms target). Keeping a
+         * running deadline makes the cadence regular. */
+        if (drv_data->touching != drv_data->poll_active_last || drv_data->poll_next_ms == 0) {
+            drv_data->poll_active_last = drv_data->touching;
+            drv_data->poll_next_ms = poll_now + period;
+            k_work_reschedule(&drv_data->poll_work, K_MSEC(period));
+        } else {
+            drv_data->poll_next_ms += period;
+            int32_t delay = (int32_t)(drv_data->poll_next_ms - poll_now);
+
+            if (delay < 1) {
+                drv_data->poll_next_ms = poll_now + period;
+                delay = period;
+            }
+            k_work_reschedule(&drv_data->poll_work, K_MSEC(delay));
+        }
     }
 }
 
@@ -1205,6 +1317,18 @@ static int tps43_reset_values(const struct device *dev) {
     memset(drv_data->curve_hist, 0, sizeof(drv_data->curve_hist));
     drv_data->curve_hist_total = 0;
     drv_data->curve_hist_max = 0;
+
+    /* Runtime knobs for the shell: these start at the Kconfig/DT values and
+     * can be changed live, so a hypothesis costs a command, not a rebuild. */
+    drv_data->jitter_gate = CONFIG_INPUT_TPS43_JITTER_GATE_COUNTS;
+    drv_data->jitter_min_run = CONFIG_INPUT_TPS43_JITTER_MIN_RUN;
+    drv_data->poll_ms = CONFIG_INPUT_TPS43_POLL_INTERVAL_MS;
+    drv_data->poll_next_ms = 0;
+    drv_data->emit_ms = config->emit_ms;
+    drv_data->emit_drain = config->emit_drain;
+    drv_data->emit_lag = config->emit_lag;
+    drv_data->pend_x = 0;
+    drv_data->pend_y = 0;
 
     LOG_INF("Values reset");
     return 0;
@@ -2089,6 +2213,8 @@ static int tps43_init(const struct device *dev) {
 
     k_work_init(&drv_data->work, tps43_work_handler);
     k_work_init_delayable(&drv_data->poll_work, tps43_poll_work_handler);
+    k_work_init(&drv_data->emit_work, tps43_emit_work_handler);
+    k_timer_init(&drv_data->emit_timer, tps43_emit_expiry, NULL);
 
     /* dabase_v2 patch: no RDY line on this PCB -> read on a timer. */
     if (config->rdy_gpio.port == NULL) {
@@ -2173,6 +2299,9 @@ static int tps43_init(const struct device *dev) {
         .curve_start = DT_INST_PROP_OR(inst, curve_start, 256),                                      \
         .curve_max = DT_INST_PROP_OR(inst, curve_max, 2048),                                         \
         .curve_tau = DT_INST_PROP_OR(inst, curve_tau, 0),                                            \
+        .emit_ms = DT_INST_PROP_OR(inst, emit_ms, 0),                                                \
+        .emit_drain = DT_INST_PROP_OR(inst, emit_drain, 160),                                        \
+        .emit_lag = DT_INST_PROP_OR(inst, emit_lag, 4),                                              \
     };                                                                                               \
                                                                                                      \
     DEVICE_DT_INST_DEFINE(inst, tps43_init, NULL, &tps43_##inst##_drvdata, &tps43_##inst##_config,   \
@@ -2412,8 +2541,91 @@ static int tps43_tp_cmd_radius_counts(const struct shell *sh, size_t argc, char 
     return 0;
 }
 
-static int tps43_tp_cmd_speed(const struct shell *sh, size_t argc, char **argv) {
+static int tps43_tp_set_u16(const struct shell *sh, char *arg, long min, long max, uint16_t *field,
+                            const char *name, const char *suffix) {
     struct tps43_drv_data *d = tps43_tp_data(sh);
+    long v;
+
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    if (tps43_tp_parse_long(sh, arg, min, max, &v) != 0) {
+        return -EINVAL;
+    }
+    *field = (uint16_t)v;
+    shell_print(sh, "%s=%ld%s", name, v, suffix);
+    return 0;
+}
+
+static int tps43_tp_cmd_gate(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_tp_set_u16(sh, argv[1], 0, 64, &d->jitter_gate, "jitter gate", " counts");
+}
+
+static int tps43_tp_cmd_minrun(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_tp_set_u16(sh, argv[1], 0, 16, &d->jitter_min_run, "jitter min run", " reports");
+}
+
+static int tps43_tp_cmd_poll(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    d->poll_next_ms = 0;
+    return tps43_tp_set_u16(sh, argv[1], 2, 100, &d->poll_ms, "poll", " ms");
+}
+
+static int tps43_tp_cmd_emit(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+    long v;
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    if (tps43_tp_parse_long(sh, argv[1], 0, 50, &v) != 0) {
+        return -EINVAL;
+    }
+    d->emit_ms = (uint16_t)v;
+    tps43_emit_reschedule(d, d->touching);
+    shell_print(sh, "emit=%ld ms%s", v, v == 0 ? " (off - report immediately)" : "");
+    return 0;
+}
+
+static int tps43_tp_cmd_drain(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_tp_set_u16(sh, argv[1], 16, 256, &d->emit_drain, "emit drain", " /256 per tick");
+}
+
+static int tps43_tp_cmd_lag(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    return tps43_tp_set_u16(sh, argv[1], 1, 64, &d->emit_lag, "emit lag", " px");
+}
+
+static int tps43_tp_cmd_speed(const struct shell *sh, size_t argc, char **argv) {    struct tps43_drv_data *d = tps43_tp_data(sh);
     long v;
 
     if (d == NULL) {
@@ -2727,8 +2939,13 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
                   tps43_tp_cmd_radius_counts, 2, 0),
     SHELL_CMD_ARG(speed, NULL, "<px_per_s> (50..5000)", tps43_tp_cmd_speed, 2, 0),
     SHELL_CMD_ARG(mm, NULL, "<counts_per_mm> (1..500)", tps43_tp_cmd_mm, 2, 0),
-    SHELL_CMD_ARG(diag, NULL, "on|off|toggle", tps43_tp_cmd_diag, 2, 0),
-    SHELL_CMD(reanchor, NULL, "Drop the anchor now", tps43_tp_cmd_reanchor),
+    SHELL_CMD_ARG(diag, NULL, "on|off|toggle", tps43_tp_cmd_diag, 2, 0),    SHELL_CMD(reanchor, NULL, "Drop the anchor now", tps43_tp_cmd_reanchor),
+    SHELL_CMD_ARG(gate, NULL, "<counts> jitter gate, 0 = off", tps43_tp_cmd_gate, 2, 0),
+    SHELL_CMD_ARG(minrun, NULL, "<reports> movement run gate, 0 = off", tps43_tp_cmd_minrun, 2, 0),
+    SHELL_CMD_ARG(poll, NULL, "<ms> poll interval while touched", tps43_tp_cmd_poll, 2, 0),
+    SHELL_CMD_ARG(emit, NULL, "<ms> fixed-cadence emitter, 0 = off", tps43_tp_cmd_emit, 2, 0),
+    SHELL_CMD_ARG(drain, NULL, "<q8.8> emitter release per tick", tps43_tp_cmd_drain, 2, 0),
+    SHELL_CMD_ARG(lag, NULL, "<px> emitter lag limit", tps43_tp_cmd_lag, 2, 0),
     SHELL_CMD(curve, &sub_tps43_curve, "Pointer acceleration curve", NULL),
     SHELL_SUBCMD_SET_END);
 

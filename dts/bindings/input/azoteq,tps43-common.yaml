@@ -460,3 +460,32 @@ properties:
       The filter rises with this constant and decays with a fixed 12 ms, so
       speeding up is gradual while slowing down returns to precision at once.
       0 disables the filter.
+
+  emit-ms:
+    type: int
+    required: false
+    default: 0
+    description: |
+      dabase_v2: fixed-cadence emitter. The chip reports every 8 ms while the
+      driver polls every 10 ms, so the movement per poll varies; a HID packet
+      carries no timestamp, so that variance is visible as uneven cursor
+      speed. With this set the movement is accumulated and released on a timer
+      at exactly this interval, so packets arrive evenly spaced and evenly
+      sized. 8 matches the chip's report rate. 0 = off (report immediately).
+
+  emit-drain:
+    type: int
+    required: false
+    default: 160
+    description: |
+      dabase_v2: Q8.8 fraction of the pending distance released per emitter
+      tick (160 = 62%). Lower is smoother but trails the finger further.
+
+  emit-lag:
+    type: int
+    required: false
+    default: 4
+    description: |
+      dabase_v2: pending movement, in pixels, allowed before the emitter
+      switches to a hard drain, so a flick is not delayed behind the
+      smoothing.

@@ -267,6 +267,11 @@ struct tps43_config {
     uint16_t curve_start;
     uint16_t curve_max;
     uint16_t curve_tau;
+
+    /* dabase_v2: fixed-cadence emitter defaults (see struct tps43_drv_data) */
+    uint16_t emit_ms;
+    uint16_t emit_drain;
+    uint16_t emit_lag;
 };
 
 /* Speed histogram bins (2 px/20 ms each, last bin = 48+). */
@@ -296,6 +301,13 @@ struct tps43_drv_data {
     int16_t gate_x;
     int16_t gate_y;
     uint8_t gate_run;
+    /* dabase_v2: runtime copies of the compile-time jitter/poll knobs, so the
+     * shell can A/B them without a rebuild. */
+    uint16_t jitter_gate;
+    uint16_t jitter_min_run;
+    uint16_t poll_ms;
+    int64_t poll_next_ms;
+    bool poll_active_last;
     int64_t last_keepalive_ms;
     bool rail_off;
 
@@ -314,6 +326,28 @@ struct tps43_drv_data {
      * curve flip from crawl to ceiling in a single frame. */
     uint16_t curve_tau;
     uint16_t curve_v_filt;
+
+    /* dabase_v2: fixed-cadence emitter.
+     *
+     * The chip reports every 8 ms while the driver polls every 10 ms, and the
+     * next poll is scheduled after the I2C read finishes, so each poll carries
+     * a different amount of movement (measured dt: 12-25 ms). A HID packet has
+     * no timestamp, so varying distance per packet shows up as varying cursor
+     * speed - visible even with the curve bypassed.
+     *
+     * With emit_ms > 0 the movement is accumulated instead and drained on a
+     * fixed timer, so packets arrive evenly spaced and evenly sized.
+     *   emit_ms   0 = off (report immediately, the old behaviour)
+     *   emit_drain  Q8.8 fraction of the pending distance released per tick
+     *   emit_lag    px of pending movement allowed before a hard drain, so a
+     *               flick is not delayed behind the smoothing */
+    uint16_t emit_ms;
+    uint16_t emit_drain;
+    uint16_t emit_lag;
+    int32_t pend_x;
+    int32_t pend_y;
+    struct k_timer emit_timer;
+    struct k_work emit_work;
     uint32_t curve_hist[TPS43_CURVE_HIST_BINS];
     uint32_t curve_hist_total;
     uint16_t curve_hist_max;
