@@ -1369,7 +1369,7 @@ static int tps43_reset_values(const struct device *dev) {
     /* The pad re-serves whole report windows, so the same delta would reach the
      * cursor twice. Start with an empty history (-1 can never match a real
      * position) and drop repeats by default. */
-    drv_data->dedup = config->dedup;
+    drv_data->dedup = config->dedup != 0;
     drv_data->dedup_skipped = 0;
     drv_data->hist_pos = 0;
     for (int i = 0; i < 8; i++) {

@@ -274,7 +274,7 @@ struct tps43_config {
     uint16_t emit_lag;
 
     /* dabase_v2: drop report windows the pad re-delivers (measured ~43%) */
-    bool dedup;
+    uint16_t dedup;
 };
 
 /* Speed histogram bins (2 px/20 ms each, last bin = 48+). */

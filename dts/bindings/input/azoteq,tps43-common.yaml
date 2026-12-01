@@ -491,12 +491,12 @@ properties:
       smoothing.
 
   dedup:
-    type: boolean
+    type: int
     required: false
-    default: true
+    default: 1
     description: |
-      dabase_v2: drop report windows the pad re-delivers. Measured on the
-      TPS43 as ~43% of reports: the same position and the same delta come
-      back a few reports later, so the cursor applies the movement twice.
-      A moving finger cannot reproduce both its exact position and its exact
-      delta, so a whole-block match is a repeat.
+      dabase_v2: 1 = drop report windows the pad re-delivers, 0 = off.
+      Measured on the TPS43: ~43% of reports are the same position and the
+      same delta coming back a few reports later, so the cursor applies the
+      movement twice. A moving finger cannot reproduce both its exact
+      position and its exact delta, so a whole-block match is a repeat.
