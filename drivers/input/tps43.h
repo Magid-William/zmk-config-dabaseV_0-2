@@ -272,6 +272,9 @@ struct tps43_config {
     uint16_t emit_ms;
     uint16_t emit_drain;
     uint16_t emit_lag;
+
+    /* dabase_v2: drop report windows the pad re-delivers (measured ~43%) */
+    bool dedup;
 };
 
 /* Speed histogram bins (2 px/20 ms each, last bin = 48+). */
@@ -301,6 +304,18 @@ struct tps43_drv_data {
     int16_t gate_x;
     int16_t gate_y;
     uint8_t gate_run;
+    /* dabase_v2: the chip re-delivers the same report window ~43% of the time
+     * (measured over three traces: 43.6/42.1/42.7%). The cursor then receives
+     * the same delta twice, which is the "jump" in the pointer path and cannot
+     * be fixed by any gain curve. Keep the last few blocks and drop a repeat
+     * that still carries movement. */
+    bool dedup;
+    uint32_t dedup_skipped;
+    int32_t hist_ax[8];
+    int32_t hist_ay[8];
+    int16_t hist_dx[8];
+    int16_t hist_dy[8];
+    uint8_t hist_pos;
     /* dabase_v2: runtime copies of the compile-time jitter/poll knobs, so the
      * shell can A/B them without a rebuild. */
     uint16_t jitter_gate;

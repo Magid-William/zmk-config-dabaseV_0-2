@@ -593,10 +593,37 @@ static void tps43_emit_reschedule(struct tps43_drv_data *drv_data, bool touching
     }
 }
 
+/* dabase_v2: the pad re-serves a report window it already delivered. Comparing
+ * the whole block (position + delta) against the last few is enough to spot it:
+ * a moving finger cannot reproduce its exact position AND delta. */
+static bool tps43_report_repeats(struct tps43_drv_data *drv_data, int32_t abs_x, int32_t abs_y,
+                                 int16_t rel_x, int16_t rel_y) {
+    if (!drv_data->dedup || (rel_x == 0 && rel_y == 0)) {
+        return false;
+    }
+
+    for (int i = 0; i < 8; i++) {
+        if (drv_data->hist_ax[i] == abs_x && drv_data->hist_ay[i] == abs_y &&
+            drv_data->hist_dx[i] == rel_x && drv_data->hist_dy[i] == rel_y) {
+            drv_data->dedup_skipped++;
+            return true;
+        }
+    }
+
+    uint8_t slot = drv_data->hist_pos & 7;
+
+    drv_data->hist_ax[slot] = abs_x;
+    drv_data->hist_ay[slot] = abs_y;
+    drv_data->hist_dx[slot] = rel_x;
+    drv_data->hist_dy[slot] = rel_y;
+    drv_data->hist_pos = (uint8_t)((slot + 1) & 7);
+
+    return false;
+}
+
 static void tps43_trackpoint_update(const struct device *dev, struct tps43_drv_data *drv_data,
                                     int32_t abs_x, int32_t abs_y, uint8_t num_fingers,
-                                    bool is_touching) {
-    int64_t now = k_uptime_get();
+                                    bool is_touching) {    int64_t now = k_uptime_get();
 
     if (!is_touching) {
         tps43_trackpoint_forget(drv_data);
@@ -879,6 +906,15 @@ static void tps43_work_handler(struct k_work *work) {
             tps43_trackpoint_forget(drv_data);
         }
         tps43_emit_reschedule(drv_data, is_touching);
+    }
+
+    /* dabase_v2: drop a report window the pad already delivered. Placed after
+     * the touch-state handling so a repeated frame can never strand the
+     * contact state. The delta is zeroed rather than skipping the frame, so
+     * nothing downstream has to handle a short-circuit. */
+    if (is_touching && tps43_report_repeats(drv_data, abs_x, abs_y, rel_x, rel_y)) {
+        rel_x = 0;
+        rel_y = 0;
     }
 
 #if IS_ENABLED(CONFIG_INPUT_TPS43_EXPORT_ABS)
@@ -1329,6 +1365,19 @@ static int tps43_reset_values(const struct device *dev) {
     drv_data->emit_lag = config->emit_lag;
     drv_data->pend_x = 0;
     drv_data->pend_y = 0;
+
+    /* The pad re-serves whole report windows, so the same delta would reach the
+     * cursor twice. Start with an empty history (-1 can never match a real
+     * position) and drop repeats by default. */
+    drv_data->dedup = config->dedup;
+    drv_data->dedup_skipped = 0;
+    drv_data->hist_pos = 0;
+    for (int i = 0; i < 8; i++) {
+        drv_data->hist_ax[i] = -1;
+        drv_data->hist_ay[i] = -1;
+        drv_data->hist_dx[i] = 0;
+        drv_data->hist_dy[i] = 0;
+    }
 
     LOG_INF("Values reset");
     return 0;
@@ -2302,6 +2351,7 @@ static int tps43_init(const struct device *dev) {
         .emit_ms = DT_INST_PROP_OR(inst, emit_ms, 0),                                                \
         .emit_drain = DT_INST_PROP_OR(inst, emit_drain, 160),                                        \
         .emit_lag = DT_INST_PROP_OR(inst, emit_lag, 4),                                              \
+        .dedup = DT_INST_PROP_OR(inst, dedup, 1),                                                    \
     };                                                                                               \
                                                                                                      \
     DEVICE_DT_INST_DEFINE(inst, tps43_init, NULL, &tps43_##inst##_drvdata, &tps43_##inst##_config,   \
@@ -2625,6 +2675,22 @@ static int tps43_tp_cmd_lag(const struct shell *sh, size_t argc, char **argv) {
     return tps43_tp_set_u16(sh, argv[1], 1, 64, &d->emit_lag, "emit lag", " px");
 }
 
+static int tps43_tp_cmd_dedup(const struct shell *sh, size_t argc, char **argv) {
+    struct tps43_drv_data *d = tps43_tp_data(sh);
+    long v;
+
+    (void)argc;
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    if (tps43_tp_parse_long(sh, argv[1], 0, 1, &v) != 0) {
+        return -EINVAL;
+    }
+    d->dedup = (v != 0);
+    shell_print(sh, "dedup=%ld  (%u reports dropped so far)", v, d->dedup_skipped);
+    return 0;
+}
+
 static int tps43_tp_cmd_speed(const struct shell *sh, size_t argc, char **argv) {    struct tps43_drv_data *d = tps43_tp_data(sh);
     long v;
 
@@ -2741,6 +2807,8 @@ static int tps43_curve_cmd_status(const struct shell *sh, size_t argc, char **ar
     }
     shell_print(sh, "histogram: %u samples, max %u px/20ms", d->curve_hist_total,
                 d->curve_hist_max);
+    shell_print(sh, "dedup: %s  %u report windows dropped", d->dedup ? "on" : "off",
+                d->dedup_skipped);
     return 0;
 }
 
@@ -2946,6 +3014,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
     SHELL_CMD_ARG(emit, NULL, "<ms> fixed-cadence emitter, 0 = off", tps43_tp_cmd_emit, 2, 0),
     SHELL_CMD_ARG(drain, NULL, "<q8.8> emitter release per tick", tps43_tp_cmd_drain, 2, 0),
     SHELL_CMD_ARG(lag, NULL, "<px> emitter lag limit", tps43_tp_cmd_lag, 2, 0),
+    SHELL_CMD_ARG(dedup, NULL, "<0|1> drop report windows the pad re-delivers",
+                  tps43_tp_cmd_dedup, 2, 0),
     SHELL_CMD(curve, &sub_tps43_curve, "Pointer acceleration curve", NULL),
     SHELL_SUBCMD_SET_END);
 
