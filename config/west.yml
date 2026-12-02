@@ -2,6 +2,8 @@ manifest:
   remotes:
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
+    - name: cormoran
+      url-base: https://github.com/cormoran
     - name: maged
       url-base: https://github.com/Magid-William
     - name: badjeff
@@ -9,10 +11,42 @@ manifest:
     - name: te9no
       url-base: https://github.com/te9no
   projects:
+    # Exp83: switch to cormoran's ZMK fork so DYA Studio's Custom Studio
+    # Protocol subsystems exist (ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_*,
+    # &studio_unlock over BLE, split relay-event hooks). main+dya is the
+    # branch DYA Studio's developer guide prescribes and the one DYA2 ships.
+    # This fork pins the same zephyr v4.1.0+zmk-fixes the previous ac7f75b8
+    # pin used, so the PS/2 driver (pure Zephyr APIs) is unaffected.
     - name: zmk
-      remote: zmkfirmware
-      revision: ac7f75b8
+      remote: cormoran
+      revision: main+dya
       import: app/west.yml
+
+    # Exp83: DYA Studio support (https://github.com/cormoran/dya-studio).
+    # Typed persistence backend for runtime settings (auto-selected by the
+    # runtime input processor module; also DYA Studio's storage contract).
+    - name: zmk-feature-custom-settings
+      remote: cormoran
+      revision: main
+
+    # Exp83: the Trackball tab itself. Provides zmk,input-processor-runtime
+    # (subsystem cormoran_rip): sensitivity, rotation, invert, XY<->scroll,
+    # axis snap, active layers, temp layer, inertia - all tunable at runtime.
+    - name: zmk-module-runtime-input-processor
+      remote: cormoran
+      revision: main
+
+    # Exp83: fast keymap read for the Keymap tab (fingerprint caching, default
+    # vs edited layer, "reset to initial state"). Needs main+dya accessors.
+    - name: zmk-feature-fast-keymap
+      remote: cormoran
+      revision: main
+
+    # Exp83: draw the TrackPoint in DYA Studio's keymap preview and link it to
+    # the runtime processors (cormoran,physical-layout-trackball).
+    - name: zmk-feature-module-physical-layout
+      remote: cormoran
+      revision: main
 
     # Exp70: direct PS/2 on the right half (gpio-ps2 backend,
     # NO_HOST_COMMANDS). Driver Exp70 = +4096 cb-workqueue stack + no-resend +
