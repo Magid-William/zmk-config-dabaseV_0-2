@@ -48,6 +48,19 @@ manifest:
       remote: cormoran
       revision: main
 
+    # Exp83: Macro&Combo tab. Runtime macro adds the &rmacro behavior plus
+    # named macro slots stored through zmk-feature-custom-settings; runtime
+    # combo adds editable combo slots alongside the native combos in the
+    # keymap. Both need CONFIG_ZMK_BEHAVIOR_LOCAL_ID_TYPE_CRC16 (see
+    # dabase_v2_dongle.conf).
+    - name: zmk-feature-runtime-macro
+      remote: cormoran
+      revision: main
+
+    - name: zmk-feature-runtime-combo
+      remote: cormoran
+      revision: main
+
     # Exp70: direct PS/2 on the right half (gpio-ps2 backend,
     # NO_HOST_COMMANDS). Driver Exp70 = +4096 cb-workqueue stack + no-resend +
     # per-axis report-interval accumulator fix + it3 printk stream + it4
