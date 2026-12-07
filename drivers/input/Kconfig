@@ -194,3 +194,16 @@ config DABASE_TP_ABS_POINTER
       curve. Only active on the layers listed in `velocity-layers`, so the
       normal layers keep the pad's own 1:1 relative pointer.
 
+config DABASE_TP_EDGE_MOTION
+    bool "Edge motion: keep moving when the finger reaches the pad border"
+    default y
+    depends on DT_HAS_DABASE_TP_EDGE_MOTION_ENABLED
+    depends on ZMK_POINTING
+    help
+      dabase_v2: input processor for the split central. While a finger sits
+      in a border zone of the pad it keeps emitting relative deltas towards
+      that border, so the cursor - or the wheel, on the scroll layer -
+      keeps moving until the finger lifts or leaves the zone. The deltas
+      are ordinary finger deltas, so the active layer's listener override
+      decides what they mean.
+

@@ -1,0 +1,77 @@
+description: |
+  dabase_v2: Synaptics-style Edge Motion for a pad that lives on a split
+  peripheral.
+
+  The pad driver publishes INPUT_ABS_X/Y (with INPUT_ABS_MT_TRACKING_ID for
+  the contact edges) over the split link. While a finger sits in a border
+  zone of the pad this processor keeps emitting relative deltas towards that
+  border, so the pointer keeps moving after the finger has run out of pad -
+  or, on the scroll layer, the wheel keeps turning - until the finger lifts
+  or leaves the zone.
+
+  The emitted deltas are ordinary finger deltas, so they go through whatever
+  input processors the active layer's listener override installs. Put this
+  processor in the listener's base chain; layers whose override does not
+  process-next (the volume layer) never see it.
+
+compatible: "dabase,tp-edge-motion"
+
+properties:
+  "#input-processor-cells":
+    type: int
+    required: true
+    const: 0
+
+  track-remainders:
+    type: boolean
+
+  width-counts:
+    type: int
+    default: 2048
+    description: |
+      Pad coordinate at the far (high) border of the X axis. The TPS43
+      reports 0..width-1; calibrate with `dabase_edge bounds`.
+
+  height-counts:
+    type: int
+    default: 1792
+    description: |
+      Pad coordinate at the far (high) border of the Y axis.
+
+  edge-margin-counts:
+    type: int
+    default: 120
+    description: |
+      Width of the border zone on each side, in pad counts. 120 counts is
+      about 2.3 mm on the TPS43 (51.2 counts/mm).
+
+  speed-min:
+    type: int
+    default: 250
+    description: Cursor speed when the finger enters a border zone, in px/s.
+
+  speed-max:
+    type: int
+    default: 900
+    description: |
+      Cursor speed reached after `ramp-ms` of holding in the zone, in px/s.
+      On the scroll layer these deltas are scaled by that layer's chain, so
+      this is the finger speed, not the wheel rate.
+
+  ramp-ms:
+    type: int
+    default: 800
+    description: |
+      How long the finger has to stay in the zone to go from `speed-min` to
+      `speed-max`. 0 keeps a constant `speed-max`.
+
+  invert-x:
+    type: boolean
+    description: |
+      Flip the X push. Only needed if the pad's absolute X axis runs
+      opposite to its relative X axis (they share a frame today).
+
+  invert-y:
+    type: boolean
+    description: |
+      Flip the Y push, same caveat as invert-x.

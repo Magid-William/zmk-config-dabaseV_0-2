@@ -83,18 +83,38 @@
 };
 
 / {
-    /* Turns the pad's absolute position (proxied over the split link) into a
-     * cursor velocity anchored at the landing point. Scrolling only: layer 6,
-     * i.e. hold J. Layer 7 (hold K) deliberately stays out of it, so volume
-     * follows the finger's own deltas instead of the anchored velocity model. */
+    /* Retired: the J-scroll layer used to derive a cursor velocity from the
+     * distance to the landing point. Scrolling is now the pad's own 1:1
+     * deltas (touchpad-style) plus dabase,tp-edge-motion at the pad border.
+     * The node is kept, disabled, for A/B: enable it and put &tp_abs_pointer
+     * back at the head of scroll_override to get the old behaviour. */
     tp_abs_pointer: tp_abs_pointer {
         compatible = "dabase,tp-abs-pointer";
+        status = "disabled";
         #input-processor-cells = <0>;
 
         velocity-layers = <6>;
         deadzone-counts = <38>;
         radius-counts = <512>;
         max-speed = <1000>;
+    };
+
+    /* Synaptics-style Edge Motion: while a finger sits in a border zone of
+     * the pad, keep emitting REL deltas towards that border, so the pointer
+     * keeps going once the finger has run out of pad. The deltas are ordinary
+     * finger deltas, so on layer 6 the scroll override maps them to wheel
+     * ticks by itself. It sits in the listener's base chain, and layer 7's
+     * volume_move_zero stops the chain, so volume stays plain. */
+    tp_edge_motion: tp_edge_motion {
+        compatible = "dabase,tp-edge-motion";
+        #input-processor-cells = <0>;
+
+        width-counts = <2048>;
+        height-counts = <1792>;
+        edge-margin-counts = <128>;
+        speed-min = <250>;
+        speed-max = <900>;
+        ramp-ms = <800>;
     };
 
     tp_temp_layer: tp_temp_layer {
@@ -104,7 +124,8 @@
     };
 
     /* Same driver as zip_xy_scaler, with track-remainders so sub-divisor
-     * movement accumulates into wheel ticks. */
+     * movement accumulates into wheel ticks. It is now the whole scroll
+     * scale: 1:1 finger counts divided by the divisor in the override. */
     dabase_scroll_downsample: dabase_scroll_downsample {
         compatible = "zmk,input-processor-scaler";
         #input-processor-cells = <2>;
@@ -137,29 +158,33 @@
 
         /* Touch the pad -> layer 5 (tp_layer) for MB1/MB2/MB3 on the right
          * thumb cluster. 150 ms idle timeout holds the layer through a
-         * normal pause between touches. */
-        input-processors = <&tp_temp_layer 5 150>;
+         * normal pause between touches. Edge motion is in the base chain so
+         * it works on the normal layers and (through the scroll override's
+         * process-next) on the scroll layer, while volume never reaches it. */
+        input-processors = <&tp_temp_layer 5 150>,
+                           <&tp_edge_motion>;
 
         scroll_override {
             layers = <6>;
-            /* Hold J -> finger movement becomes scroll. The pointer processor
-             * replaces the pad's 1:1 deltas with its velocity deltas; the
-             * scaler then tracks remainders so slow scrolls stay smooth. */
-            input-processors = <&tp_abs_pointer>,
-                               <&dabase_scroll_downsample 1 4>,
+            /* Hold J -> one finger on the pad scrolls 1:1, touchpad-style:
+             * the pad's own deltas run through the downsample into wheel
+             * ticks. 64 counts per wheel unit is a screen per ~15 mm of
+             * finger travel; dabase,tp_edge_motion keeps the wheel turning
+             * when the finger runs out of pad. */
+            input-processors = <&dabase_scroll_downsample 1 64>,
                                <&zip_xy_to_scroll_mapper>,
                                <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
             process-next;
         };
 
         /* Hold K (layer 7) -> finger movement becomes volume: Y-invert so
-         * up = louder. No velocity processor here (velocity-layers is <6>),
-         * so the keybind override sees the pad's raw deltas; volume_move_zero
-         * scales X/Y to 0 so the cursor stays put. */
+         * up = louder. The keybind override turns the pad's own deltas into
+         * volume taps and volume_move_zero scales X/Y to 0 so the cursor
+         * stays put. This is the only override that stops the chain, which
+         * is also why edge motion stays out of the volume layer. */
         volume_override {
             layers = <7>;
-            input-processors = <&tp_abs_pointer>,
-                               <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,
+            input-processors = <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,
                                <&keybind_volume>;
             process-next;
         };
