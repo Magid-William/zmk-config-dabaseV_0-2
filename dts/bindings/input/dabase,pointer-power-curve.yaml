@@ -1,0 +1,57 @@
+description: |
+  dabase_v2: speed-based power curve for a 1:1 pointer stream.
+
+  Runs on the split central, in the pad listener's default chain, and shapes
+  the TPS43's relative deltas so the pad feels like a laptop trackpad:
+
+    gain(v) = clamp((v / reference-speed) ^ (exponent - 1), min-gain, max-gain)
+    out     = in * gain
+
+  v is the finger speed in pad counts per second, measured from the raw frame.
+  The gain for a frame is the one measured on the previous frame, which costs
+  one report of lag (~8 ms) and keeps the movement direction exact.
+
+compatible: "dabase,pointer-power-curve"
+
+properties:
+  "#input-processor-cells":
+    type: int
+    required: true
+    const: 0
+
+  bypass-layers:
+    type: array
+    required: true
+    description: |
+      Keymap layers where the curve stays out of the way. These are the
+      velocity layers (scroll/volume), whose deltas are already accelerated
+      by tp-abs-pointer.
+
+  reference-speed:
+    type: int
+    default: 1500
+    description: |
+      Finger speed, in pad counts per second, at which the gain is exactly
+      1.0. Measured traces peak around 9800 counts/s and sit at ~900 in a
+      normal drag, so 1500 puts the unity point just above walking pace.
+      ~51 counts per mm on the TPS43.
+
+  exponent:
+    type: int
+    default: 448
+    description: |
+      Q8.8 exponent of the output/input power law: out is proportional to
+      v^exponent. 256 is 1.0, i.e. linear, i.e. the curve is off and the
+      deltas pass through untouched. 448 is 1.75.
+
+  min-gain:
+    type: int
+    default: 256
+    description: |
+      Q8.8 gain at low speed. 256 (1.0) keeps slow movement at the untouched
+      1:1 feel; lower values trade more precision for more distance.
+
+  max-gain:
+    type: int
+    default: 768
+    description: Q8.8 gain ceiling, reached by fast flicks. 768 is 3.0x.

@@ -194,3 +194,15 @@ config DABASE_TP_ABS_POINTER
       curve. Only active on the layers listed in `velocity-layers`, so the
       normal layers keep the pad's own 1:1 relative pointer.
 
+config DABASE_POINTER_POWER_CURVE
+    bool "Speed-based power curve for 1:1 pointer deltas (split central)"
+    default y
+    depends on DT_HAS_DABASE_POINTER_POWER_CURVE_ENABLED
+    depends on ZMK_POINTING
+    help
+      dabase_v2: input processor for the split central. Gives the pad's plain
+      1:1 relative deltas a laptop-trackpad response: gain(v) =
+      (v / reference-speed)^(exponent - 1), clamped to min-gain..max-gain, so
+      slow movement stays precise and fast flicks cross the screen. Bypassed
+      on the velocity layers, where tp-abs-pointer already accelerates.
+

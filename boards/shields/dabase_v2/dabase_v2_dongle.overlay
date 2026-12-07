@@ -96,6 +96,22 @@
         max-speed = <1000>;
     };
 
+    /* Laptop-style speed curve for the pad's normal-layer 1:1 deltas.
+     * Measured drags sit at ~900 counts/s and flicks reach ~9800, so the
+     * unity point is 1500: below it the pad keeps its untouched feel, above
+     * it the cursor climbs to 3x. Layers 6/7 are bypassed because
+     * tp_abs_pointer already accelerates the deltas there. */
+    pad_power_curve: pad_power_curve {
+        compatible = "dabase,pointer-power-curve";
+        #input-processor-cells = <0>;
+
+        bypass-layers = <6 7>;
+        reference-speed = <1500>;
+        exponent = <448>;
+        min-gain = <256>;
+        max-gain = <768>;
+    };
+
     tp_temp_layer: tp_temp_layer {
         compatible = "zmk,input-processor-temp-layer";
         #input-processor-cells = <2>;
@@ -136,8 +152,9 @@
 
         /* Touch the pad -> layer 5 (tp_layer) for MB1/MB2/MB3 on the right
          * thumb cluster. 150 ms idle timeout holds the layer through a
-         * normal pause between touches. */
-        input-processors = <&tp_temp_layer 5 150>;
+         * normal pause between touches. Every normal-layer delta then goes
+         * through the speed curve, which is a pass-through on 6/7. */
+        input-processors = <&tp_temp_layer 5 150>, <&pad_power_curve>;
 
         scroll_override {
             layers = <6>;
