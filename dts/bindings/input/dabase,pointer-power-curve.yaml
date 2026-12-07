@@ -27,6 +27,14 @@ properties:
       velocity layers (scroll/volume), whose deltas are already accelerated
       by tp-abs-pointer.
 
+  track-remainders:
+    type: boolean
+    description: |
+      Declared because zmk,input-listener reads it from every processor node
+      to size its remainder table; this processor does not need that table.
+      It carries its own per-axis fractional remainder instead, so a gain
+      below 1.0 cannot truncate slow movement to nothing.
+
   reference-speed:
     type: int
     default: 1500
