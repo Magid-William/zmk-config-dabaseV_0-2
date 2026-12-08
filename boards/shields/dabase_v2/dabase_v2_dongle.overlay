@@ -112,8 +112,8 @@
         width-counts = <2048>;
         height-counts = <1792>;
         edge-margin-counts = <128>;
-        speed-min = <250>;
-        speed-max = <900>;
+        speed-min = <100>;
+        speed-max = <2000>;
         ramp-ms = <800>;
     };
 
@@ -168,10 +168,10 @@
             layers = <6>;
             /* Hold J -> one finger on the pad scrolls 1:1, touchpad-style:
              * the pad's own deltas run through the downsample into wheel
-             * ticks. 32 counts per wheel unit is a screen per ~7.5 mm of
+             * ticks. 16 counts per wheel unit is a screen per ~4 mm of
              * finger travel; dabase,tp_edge_motion keeps the wheel turning
              * when the finger runs out of pad. */
-            input-processors = <&dabase_scroll_downsample 1 32>,
+            input-processors = <&dabase_scroll_downsample 1 16>,
                                <&zip_xy_to_scroll_mapper>,
                                <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
             process-next;

@@ -47,28 +47,27 @@ properties:
 
   speed-min:
     type: int
-    default: 250
+    default: 100
     description: |
-      Floor for the border run, in px/s. When the finger arrives at the
-      border faster than this, the run starts at the finger's own speed
-      instead (see speed-max for the cap); a slow arrival starts here.
+      Floor for the border run, in px/s: what a finger that arrives with no
+      measurable speed (or below this) continues at. It is also the start of
+      the ramp when velocity inheritance is switched off.
 
   speed-max:
     type: int
-    default: 900
+    default: 2000
     description: |
-      Ceiling for the border run, in px/s. A finger that arrives faster
-      than this is capped here, and the ramp climbs to this value while the
-      finger stays in the zone. On the scroll layer these deltas are scaled
-      by that layer's chain, so this is the finger speed, not the wheel
-      rate.
+      Ceiling for the border run, in px/s. A finger that arrives faster than
+      this is capped here. With inheritance on, this is a cap only; with it
+      off, the run ramps from speed-min to this over ramp-ms.
 
   ramp-ms:
     type: int
     default: 800
     description: |
-      How long the finger has to stay in the zone to go from `speed-min` to
-      `speed-max`. 0 keeps a constant `speed-max`.
+      Time from speed-min to speed-max, used only when velocity inheritance
+      is switched off (`dabase_edge velocity off`). With inheritance on the
+      run holds the speed the finger arrived with.
 
   invert-x:
     type: boolean

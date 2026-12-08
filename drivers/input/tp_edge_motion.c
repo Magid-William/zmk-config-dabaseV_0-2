@@ -21,8 +21,9 @@
  * untouched and the border push is added on top).
  *
  * The run inherits the speed the finger arrived with (peak-hold over the last
- * ~160 ms, floored at speed-min and capped at speed-max), so a fast flick
- * keeps its momentum at the border instead of dropping to a constant speed.
+ * ~160 ms, floored at speed-min and capped at speed-max) and then holds it:
+ * a fast flick keeps its momentum at the border, a slow approach keeps
+ * crawling, and holding against the border adds no speed of its own.
  *
  * Runs on the split central (the dongle), which is where the keymap layers
  * and the pad listener live. It is in the listener's base chain, so the
@@ -218,10 +219,9 @@ static void ep_track_velocity(struct tp_edge_data *d, int64_t now) {
     }
 }
 
-/* Start a border run. With velocity inheritance on, the run begins at the
- * speed the finger arrived with (floored at speed-min, capped at speed-max)
- * and then ramps up from there, so a slow approach behaves as before and a
- * fast flick keeps its momentum. */
+/* Start a border run. With velocity inheritance on, the run holds the speed
+ * the finger arrived with (floored at speed-min, capped at speed-max): a slow
+ * approach keeps crawling and a fast flick keeps its momentum. */
 static void ep_start_engage(struct tp_edge_data *d, int64_t now) {
     float from = (float)d->speed_min;
 
@@ -297,28 +297,28 @@ static void ep_timer_handler(struct k_work *work) {
     }
     d->last_tick_ms = now;
 
-    /* The run starts at the inherited entry speed and climbs to speed-max
-     * while the finger stays in the zone, so a short visit gives a nudge and
-     * holding against the border gives a fast run. */
-    float ramp = 1.0f;
-    if (d->ramp_ms > 0) {
-        ramp = (float)(now - d->engage_ms) / (float)d->ramp_ms;
-        if (ramp < 0.0f) {
-            ramp = 0.0f;
-        } else if (ramp > 1.0f) {
-            ramp = 1.0f;
+    float speed;
+
+    if (d->velocity) {
+        /* Pure momentum: whatever the finger was doing when it reached the
+         * border is what continues. No gain is added by holding, so a slow
+         * approach keeps crawling and a flick keeps flying. */
+        speed = d->entry_speed;
+    } else {
+        /* Old behaviour, kept for A/B: floor to ceiling over ramp-ms. */
+        float ramp = 1.0f;
+
+        if (d->ramp_ms > 0) {
+            ramp = (float)(now - d->engage_ms) / (float)d->ramp_ms;
+            if (ramp < 0.0f) {
+                ramp = 0.0f;
+            } else if (ramp > 1.0f) {
+                ramp = 1.0f;
+            }
         }
-    }
 
-    float from = d->entry_speed;
-    if (from < (float)d->speed_min) {
-        from = (float)d->speed_min;
+        speed = (float)d->speed_min + ((float)d->speed_max - (float)d->speed_min) * ramp;
     }
-    if (from > (float)d->speed_max) {
-        from = (float)d->speed_max;
-    }
-
-    float speed = from + ((float)d->speed_max - from) * ramp;
     float px = speed * ((float)dt / 1000.0f);
     if (px > EP_MAX_STEP) {
         px = EP_MAX_STEP;
