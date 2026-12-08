@@ -48,15 +48,20 @@ properties:
   speed-min:
     type: int
     default: 250
-    description: Cursor speed when the finger enters a border zone, in px/s.
+    description: |
+      Floor for the border run, in px/s. When the finger arrives at the
+      border faster than this, the run starts at the finger's own speed
+      instead (see speed-max for the cap); a slow arrival starts here.
 
   speed-max:
     type: int
     default: 900
     description: |
-      Cursor speed reached after `ramp-ms` of holding in the zone, in px/s.
-      On the scroll layer these deltas are scaled by that layer's chain, so
-      this is the finger speed, not the wheel rate.
+      Ceiling for the border run, in px/s. A finger that arrives faster
+      than this is capped here, and the ramp climbs to this value while the
+      finger stays in the zone. On the scroll layer these deltas are scaled
+      by that layer's chain, so this is the finger speed, not the wheel
+      rate.
 
   ramp-ms:
     type: int

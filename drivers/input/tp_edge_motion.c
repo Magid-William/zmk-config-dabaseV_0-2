@@ -20,6 +20,10 @@
  * both, and nothing here touches the pad's own 1:1 deltas (they pass through
  * untouched and the border push is added on top).
  *
+ * The run inherits the speed the finger arrived with (peak-hold over the last
+ * ~160 ms, floored at speed-min and capped at speed-max), so a fast flick
+ * keeps its momentum at the border instead of dropping to a constant speed.
+ *
  * Runs on the split central (the dongle), which is where the keymap layers
  * and the pad listener live. It is in the listener's base chain, so the
  * volume layer - whose override stops the chain - never sees it.
@@ -27,6 +31,7 @@
 
 #define DT_DRV_COMPAT dabase_tp_edge_motion
 
+#include <math.h>
 #include <stdlib.h>
 
 #include <zephyr/device.h>
@@ -74,10 +79,26 @@ struct tp_edge_data {
     bool have_y;
     bool engaged;
     bool enabled;
+    bool velocity;
 
     int32_t contact_id;
     int32_t abs_x;
     int32_t abs_y;
+
+    /* Finger speed tracking, in pad counts/s. The ABS stream is decimated to
+     * one frame per CONFIG_INPUT_TPS43_EXPORT_ABS_INTERVAL_MS, so speed is
+     * sampled per frame and kept as a short decaying peak: a fast flick into
+     * the border still counts even though the pad's clamped last frame reads
+     * almost no movement. */
+    bool have_prev;
+    int32_t prev_x;
+    int32_t prev_y;
+    int64_t last_pos_ms;
+    float speed_est;
+    float speed_peak;
+
+    /* Speed captured when the current engagement started. */
+    float entry_speed;
 
     int64_t engage_ms;
     int64_t last_abs_ms;
@@ -132,6 +153,98 @@ static bool ep_in_zone(const struct tp_edge_data *d) {
     return ep_zone(d, &sx, &sy);
 }
 
+/* Peak-hold window for the finger speed. The ABS frame taken at the physical
+ * border is already clamped by the pad, so the last sample before the zone
+ * starts is the useful one and it has to survive a frame or two. */
+#define EP_VEL_WINDOW_MS 160
+
+/* One 40 ms frame cannot honestly be faster than this; anything beyond is a
+ * tracking artefact (finger re-landed, lost frame) and must not be inherited. */
+#define EP_VEL_MAX 5000.0f
+
+static void ep_velocity_reset(struct tp_edge_data *d) {
+    d->have_prev = false;
+    d->speed_est = 0.0f;
+    d->speed_peak = 0.0f;
+}
+
+/* Called once per ABS frame, on the Y coordinate (the last of the pair). */
+static void ep_track_velocity(struct tp_edge_data *d, int64_t now) {
+    if (!d->have_prev) {
+        d->prev_x = d->abs_x;
+        d->prev_y = d->abs_y;
+        d->last_pos_ms = now;
+        d->have_prev = true;
+        return;
+    }
+
+    int64_t dt = now - d->last_pos_ms;
+    if (dt < 10) {
+        /* Same frame, or a re-sent position: no new information. */
+        return;
+    }
+
+    if (dt > 200) {
+        /* Stall (split reconnect, pad power cut): do not read the gap as
+         * movement. */
+        d->prev_x = d->abs_x;
+        d->prev_y = d->abs_y;
+        d->last_pos_ms = now;
+        d->speed_est = 0.0f;
+        d->speed_peak = 0.0f;
+        return;
+    }
+
+    float dx = (float)(d->abs_x - d->prev_x);
+    float dy = (float)(d->abs_y - d->prev_y);
+    d->prev_x = d->abs_x;
+    d->prev_y = d->abs_y;
+    d->last_pos_ms = now;
+
+    float v = sqrtf(dx * dx + dy * dy) * 1000.0f / (float)dt;
+    if (v > EP_VEL_MAX) {
+        v = EP_VEL_MAX;
+    }
+
+    d->speed_est += (v - d->speed_est) * 0.5f;
+
+    float keep = 1.0f - (float)dt / (float)EP_VEL_WINDOW_MS;
+    if (keep < 0.0f) {
+        keep = 0.0f;
+    }
+    d->speed_peak *= keep;
+    if (v > d->speed_peak) {
+        d->speed_peak = v;
+    }
+}
+
+/* Start a border run. With velocity inheritance on, the run begins at the
+ * speed the finger arrived with (floored at speed-min, capped at speed-max)
+ * and then ramps up from there, so a slow approach behaves as before and a
+ * fast flick keeps its momentum. */
+static void ep_start_engage(struct tp_edge_data *d, int64_t now) {
+    float from = (float)d->speed_min;
+
+    if (d->velocity) {
+        float v = d->speed_peak;
+
+        if (v < from) {
+            v = from;
+        }
+        if (v > (float)d->speed_max) {
+            v = (float)d->speed_max;
+        }
+        from = v;
+    }
+
+    d->entry_speed = from;
+    d->engaged = true;
+    d->engage_ms = now;
+    d->last_tick_ms = now;
+    d->rem_x = 0.0f;
+    d->rem_y = 0.0f;
+}
+
 static void ep_report(struct tp_edge_data *d, int32_t x, int32_t y) {
     if (d->input_dev == NULL || !device_is_ready(d->input_dev)) {
         return;
@@ -165,11 +278,7 @@ static void ep_timer_handler(struct k_work *work) {
     }
 
     if (!d->engaged) {
-        d->engaged = true;
-        d->engage_ms = now;
-        d->last_tick_ms = now;
-        d->rem_x = 0.0f;
-        d->rem_y = 0.0f;
+        ep_start_engage(d, now);
     }
 
     if (d->config->invert_x) {
@@ -188,9 +297,9 @@ static void ep_timer_handler(struct k_work *work) {
     }
     d->last_tick_ms = now;
 
-    /* Speed ramps from speed-min to speed-max while the finger stays in the
-     * zone, so a short visit gives a nudge and holding against the border
-     * gives a fast run. */
+    /* The run starts at the inherited entry speed and climbs to speed-max
+     * while the finger stays in the zone, so a short visit gives a nudge and
+     * holding against the border gives a fast run. */
     float ramp = 1.0f;
     if (d->ramp_ms > 0) {
         ramp = (float)(now - d->engage_ms) / (float)d->ramp_ms;
@@ -201,7 +310,15 @@ static void ep_timer_handler(struct k_work *work) {
         }
     }
 
-    float speed = (float)d->speed_min + (float)(d->speed_max - d->speed_min) * ramp;
+    float from = d->entry_speed;
+    if (from < (float)d->speed_min) {
+        from = (float)d->speed_min;
+    }
+    if (from > (float)d->speed_max) {
+        from = (float)d->speed_max;
+    }
+
+    float speed = from + ((float)d->speed_max - from) * ramp;
     float px = speed * ((float)dt / 1000.0f);
     if (px > EP_MAX_STEP) {
         px = EP_MAX_STEP;
@@ -246,6 +363,7 @@ static int ep_handle_event(const struct device *dev, struct input_event *event, 
         d->engaged = false;
         d->rem_x = 0.0f;
         d->rem_y = 0.0f;
+        ep_velocity_reset(d);
     }
     d->last_abs_ms = now;
 
@@ -258,6 +376,7 @@ static int ep_handle_event(const struct device *dev, struct input_event *event, 
             d->have_y = false;
             d->rem_x = 0.0f;
             d->rem_y = 0.0f;
+            ep_velocity_reset(d);
             k_work_cancel_delayable(&d->timer);
         } else {
             if (event->value != d->contact_id) {
@@ -265,6 +384,7 @@ static int ep_handle_event(const struct device *dev, struct input_event *event, 
                 d->engaged = false;
                 d->rem_x = 0.0f;
                 d->rem_y = 0.0f;
+                ep_velocity_reset(d);
             }
             d->touching = true;
         }
@@ -280,6 +400,9 @@ static int ep_handle_event(const struct device *dev, struct input_event *event, 
         d->abs_y = event->value;
         d->have_y = true;
         d->touching = true;
+        /* Y is the last coordinate of the frame, so this is the one place a
+         * per-frame speed can be measured without mixing two frames. */
+        ep_track_velocity(d, now);
         break;
 
     default:
@@ -289,11 +412,7 @@ static int ep_handle_event(const struct device *dev, struct input_event *event, 
     if (d->touching && d->have_x && d->have_y) {
         if (ep_in_zone(d)) {
             if (!d->engaged) {
-                d->engaged = true;
-                d->engage_ms = now;
-                d->last_tick_ms = now;
-                d->rem_x = 0.0f;
-                d->rem_y = 0.0f;
+                ep_start_engage(d, now);
             }
             if (!k_work_delayable_is_pending(&d->timer)) {
                 k_work_reschedule(&d->timer, K_MSEC(EP_TICK_MS));
@@ -318,7 +437,9 @@ static int ep_init(const struct device *dev) {
     d->ramp_ms = d->config->ramp_ms;
 
     d->enabled = true;
+    d->velocity = true;
     d->contact_id = -1;
+    d->entry_speed = (float)d->speed_min;
 
     k_work_init_delayable(&d->timer, ep_timer_handler);
     return 0;
@@ -358,6 +479,9 @@ static int ep_shell_status(const struct shell *sh, size_t argc, char **argv) {
                 (int)d->height_counts, (int)d->margin_counts);
     shell_print(sh, "  speed:%d..%d px/s  ramp:%d ms", (int)d->speed_min, (int)d->speed_max,
                 (int)d->ramp_ms);
+    shell_print(sh, "  velocity:%s  entry:%d  est:%d peak:%d counts/s",
+                d->velocity ? "on" : "off", (int)d->entry_speed, (int)d->speed_est,
+                (int)d->speed_peak);
     shell_print(sh, "  contact:%d  remainders:%d,%d", (int)d->contact_id, (int)d->rem_x,
                 (int)d->rem_y);
     return 0;
@@ -462,6 +586,27 @@ static int ep_shell_bounds(const struct shell *sh, size_t argc, char **argv) {
     return 0;
 }
 
+static int ep_shell_velocity(const struct shell *sh, size_t argc, char **argv) {
+    struct tp_edge_data *d = ep_shell_data();
+
+    ARG_UNUSED(argc);
+
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    if (strcmp(argv[1], "on") == 0) {
+        d->velocity = true;
+    } else if (strcmp(argv[1], "off") == 0) {
+        d->velocity = false;
+    } else {
+        shell_error(sh, "use on or off");
+        return -EINVAL;
+    }
+
+    shell_print(sh, "velocity inheritance: %s", d->velocity ? "on" : "off");
+    return 0;
+}
+
 SHELL_STATIC_SUBCMD_SET_CREATE(
     ep_sub,
     SHELL_CMD(status, NULL, "Show edge-motion state", ep_shell_status),
@@ -470,6 +615,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
     SHELL_CMD_ARG(speed, NULL, "<min> <max> px/s", ep_shell_speed, 3, 0),
     SHELL_CMD_ARG(ramp, NULL, "<ms> (0..5000)", ep_shell_ramp, 2, 0),
     SHELL_CMD_ARG(bounds, NULL, "<xcounts> <ycounts>", ep_shell_bounds, 3, 0),
+    SHELL_CMD_ARG(velocity, NULL, "<on|off>", ep_shell_velocity, 2, 0),
     SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(dabase_edge, &ep_sub, "TPS43 edge motion (keep moving at the pad border)", NULL);
