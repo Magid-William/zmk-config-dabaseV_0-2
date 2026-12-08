@@ -104,7 +104,12 @@
      * keeps going once the finger has run out of pad. The deltas are ordinary
      * finger deltas, so on layer 6 the scroll override maps them to wheel
      * ticks by itself. It sits in the listener's base chain, and layer 7's
-     * volume_move_zero stops the chain, so volume stays plain. */
+     * volume_move_zero stops the chain, so volume stays plain.
+     *
+     * A touch that starts on a border does nothing: the push only begins
+     * after the finger was seen in the pad's middle and crossed outwards.
+     * Uncomment edge-motion-always to push from anywhere in a zone, which is
+     * what the first builds did. */
     tp_edge_motion: tp_edge_motion {
         compatible = "dabase,tp-edge-motion";
         #input-processor-cells = <0>;
@@ -119,6 +124,7 @@
         speed-min = <100>;
         speed-max = <2000>;
         ramp-ms = <800>;
+        /* edge-motion-always; */
     };
 
     tp_temp_layer: tp_temp_layer {

@@ -28,21 +28,44 @@ finger arrived with, so a slow drift crawls and a flick flies.
         │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┐ top: 5 mm
         │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┘ 256 counts
         │▒                             ▒│
-   35   │▒        finger area          ▒│ sides: 2.5 mm
-   mm   │▒                             ▒│ 128 counts
+   35   │▒        finger area          ▒│ sides: 3.1 mm
+   mm   │▒                             ▒│ 160 counts
         │▒                             ▒│
-        │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┐ bottom: 2.5 mm
-        └───────────────────────────────┘ ┘ 128 counts
+        │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┐ bottom: 3.1 mm
+        └───────────────────────────────┘ ┘ 160 counts
              corners push diagonally
 ```
 
 Each side has its own width (`margin-top-counts`, `margin-right-counts`,
 `margin-bottom-counts`, `margin-left-counts`); anything unset falls back to
-`edge-margin-counts`. The top is wider on purpose.
+`edge-margin-counts`. Left and top are wider on purpose.
 
 While a finger sits in that border, `tp_edge_motion` keeps emitting ordinary
 relative deltas towards the edge. They are added to the pad's own deltas, not
 swapped for them, so the hand-over at the border is seamless.
+
+---
+
+## Only when you come from the inside
+
+Landing a finger on a border band does nothing. The push starts only when the
+finger was seen in the finger area and then crossed outwards into the band.
+That "entered the zone" state is cleared on every new touch, so a tap or a
+resting thumb on the edge never drags the pointer away.
+
+```
+  touch down in the band          nothing. No crossing, no push.
+
+  middle ───────────────▶▒│──▶──▶  push starts, and holds until liftoff.
+```
+
+Synaptics has the same rule, and the switch that turns it off is called
+**EdgeMotionAlways**. It exists here too, off by default:
+
+```
+dabase_edge always on     push from anywhere in a band (the first builds)
+dabase_edge always off    back to the crossing rule
+```
 
 ---
 
@@ -104,16 +127,18 @@ clamped by the pad. On entering the border the run holds that speed:
         enter border        no gain added by holding
 ```
 
-Clamped to 100..2000 counts/s. A finger that lands on the border without
-measurable speed starts at the 100 floor.
+Clamped to 100..2000 counts/s. A finger that arrives at the border without
+measurable speed starts at the 100 floor; a touch that *starts* on the border
+is not armed at all.
 
 ---
 
 ## Tuning, live from the dongle console
 
 ```
-dabase_edge status          live speed estimate, zone, engaged state
+dabase_edge status          live zone, armed/engaged state, speed estimate
 dabase_edge velocity off    old behaviour: ramp from speed-min to speed-max
+dabase_edge always on       push from anywhere in a band (no crossing needed)
 dabase_edge margin 96       all four border zones
 dabase_edge margin 256 128 128 128   top, right, bottom, left
 dabase_edge speed 100 2000  floor and ceiling, in counts/s

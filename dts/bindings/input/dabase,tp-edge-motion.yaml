@@ -65,6 +65,15 @@ properties:
     description: |
       Left border zone width, in pad counts. Defaults to edge-margin-counts.
 
+  edge-motion-always:
+    type: boolean
+    description: |
+      Push from any position inside a border zone, even when the finger
+      landed there instead of entering it from the finger area. Off by
+      default: a touch that starts on the border does nothing, and a push
+      only begins when the finger crosses in from the middle of the pad.
+      This is the option Synaptics calls EdgeMotionAlways.
+
   speed-min:
     type: int
     default: 100

@@ -20,6 +20,12 @@
  * both, and nothing here touches the pad's own 1:1 deltas (they pass through
  * untouched and the border push is added on top).
  *
+ * The push needs an entry: it only starts when the finger has been seen
+ * inside the pad during the current contact. Landing a finger straight on a
+ * border zone does nothing, which is what makes a touch at the edge behave
+ * like a touch and not like a shove. Synaptics calls the option that disables
+ * that rule EdgeMotionAlways, and edge-motion-always here is the same switch.
+ *
  * The run inherits the speed the finger arrived with (peak-hold over the last
  * ~160 ms, floored at speed-min and capped at speed-max) and then holds it:
  * a fast flick keeps its momentum at the border, a slow approach keeps
@@ -71,6 +77,7 @@ struct tp_edge_config {
     int32_t speed_min;
     int32_t speed_max;
     int32_t ramp_ms;
+    bool always;
     bool invert_x;
     bool invert_y;
 };
@@ -82,8 +89,14 @@ struct tp_edge_data {
     bool have_x;
     bool have_y;
     bool engaged;
+    /* The current contact has been seen inside the pad, so a crossing into a
+     * border zone is allowed to push. Cleared on every new contact. */
+    bool armed;
     bool enabled;
     bool velocity;
+    /* Push from anywhere in a zone, including a touch that lands on it
+     * (Synaptics EdgeMotionAlways). Off by default. */
+    bool always;
 
     int32_t contact_id;
     int32_t abs_x;
@@ -171,6 +184,10 @@ static bool ep_in_zone(const struct tp_edge_data *d) {
 
     return ep_zone(d, &sx, &sy);
 }
+
+/* A run may only start after the finger entered the zone from the finger
+ * area during this contact. Landing on a border is a touch, not a shove. */
+static bool ep_armed(const struct tp_edge_data *d) { return d->always || d->armed; }
 
 /* Peak-hold window for the finger speed. The ABS frame taken at the physical
  * border is already clamped by the pad, so the last sample before the zone
@@ -290,6 +307,11 @@ static void ep_timer_handler(struct k_work *work) {
         return;
     }
 
+    if (!ep_armed(d)) {
+        d->engaged = false;
+        return;
+    }
+
     if (!ep_zone(d, &sx, &sy)) {
         d->engaged = false;
         return;
@@ -390,6 +412,7 @@ static int ep_handle_event(const struct device *dev, struct input_event *event, 
         if (event->value < 0) {
             d->touching = false;
             d->engaged = false;
+            d->armed = false;
             d->have_x = false;
             d->have_y = false;
             d->rem_x = 0.0f;
@@ -400,6 +423,13 @@ static int ep_handle_event(const struct device *dev, struct input_event *event, 
             if (event->value != d->contact_id) {
                 d->contact_id = event->value;
                 d->engaged = false;
+                /* New contact: nothing is armed until this finger has been
+                 * seen in the finger area. The coordinates are invalidated
+                 * too, so the last position of the previous contact cannot
+                 * be mistaken for this one's. */
+                d->armed = false;
+                d->have_x = false;
+                d->have_y = false;
                 d->rem_x = 0.0f;
                 d->rem_y = 0.0f;
                 ep_velocity_reset(d);
@@ -428,16 +458,18 @@ static int ep_handle_event(const struct device *dev, struct input_event *event, 
     }
 
     if (d->touching && d->have_x && d->have_y) {
-        if (ep_in_zone(d)) {
+        if (!ep_in_zone(d)) {
+            /* Finger area: from here on, crossing into a zone may push. */
+            d->armed = true;
+            d->engaged = false;
+            k_work_cancel_delayable(&d->timer);
+        } else if (ep_armed(d)) {
             if (!d->engaged) {
                 ep_start_engage(d, now);
             }
             if (!k_work_delayable_is_pending(&d->timer)) {
                 k_work_reschedule(&d->timer, K_MSEC(EP_TICK_MS));
             }
-        } else {
-            d->engaged = false;
-            k_work_cancel_delayable(&d->timer);
         }
     }
 
@@ -459,6 +491,8 @@ static int ep_init(const struct device *dev) {
 
     d->enabled = true;
     d->velocity = true;
+    d->always = d->config->always;
+    d->armed = false;
     d->contact_id = -1;
     d->entry_speed = (float)d->speed_min;
 
@@ -499,6 +533,7 @@ static int ep_shell_status(const struct shell *sh, size_t argc, char **argv) {
     shell_print(sh, "  pad:%dx%d counts", (int)d->width_counts, (int)d->height_counts);
     shell_print(sh, "  margins: top:%d right:%d bottom:%d left:%d counts", (int)d->margin_top,
                 (int)d->margin_right, (int)d->margin_bottom, (int)d->margin_left);
+    shell_print(sh, "  push:%s  armed:%d", d->always ? "always" : "from-inside", d->armed);
     shell_print(sh, "  speed:%d..%d px/s  ramp:%d ms", (int)d->speed_min, (int)d->speed_max,
                 (int)d->ramp_ms);
     shell_print(sh, "  velocity:%s  entry:%d  est:%d peak:%d counts/s",
@@ -647,6 +682,29 @@ static int ep_shell_velocity(const struct shell *sh, size_t argc, char **argv) {
     return 0;
 }
 
+static int ep_shell_always(const struct shell *sh, size_t argc, char **argv) {
+    struct tp_edge_data *d = ep_shell_data();
+
+    ARG_UNUSED(argc);
+
+    if (d == NULL) {
+        return -ENODEV;
+    }
+    if (strcmp(argv[1], "on") == 0) {
+        d->always = true;
+    } else if (strcmp(argv[1], "off") == 0) {
+        d->always = false;
+    } else {
+        shell_error(sh, "use on or off");
+        return -EINVAL;
+    }
+
+    shell_print(sh, "edge push: %s",
+                d->always ? "anywhere in a zone (comes right back)"
+                          : "only after entering from the middle");
+    return 0;
+}
+
 SHELL_STATIC_SUBCMD_SET_CREATE(
     ep_sub,
     SHELL_CMD(status, NULL, "Show edge-motion state", ep_shell_status),
@@ -656,6 +714,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
     SHELL_CMD_ARG(ramp, NULL, "<ms> (0..5000)", ep_shell_ramp, 2, 0),
     SHELL_CMD_ARG(bounds, NULL, "<xcounts> <ycounts>", ep_shell_bounds, 3, 0),
     SHELL_CMD_ARG(velocity, NULL, "<on|off>", ep_shell_velocity, 2, 0),
+    SHELL_CMD_ARG(always, NULL, "<on|off>", ep_shell_always, 2, 0),
     SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(dabase_edge, &ep_sub, "TPS43 edge motion (keep moving at the pad border)", NULL);
@@ -675,6 +734,7 @@ SHELL_CMD_REGISTER(dabase_edge, &ep_sub, "TPS43 edge motion (keep moving at the 
         .speed_min = DT_INST_PROP(n, speed_min),                                                   \
         .speed_max = DT_INST_PROP(n, speed_max),                                                   \
         .ramp_ms = DT_INST_PROP(n, ramp_ms),                                                       \
+        .always = DT_INST_PROP(n, edge_motion_always),                                             \
         .invert_x = DT_INST_PROP(n, invert_x),                                                     \
         .invert_y = DT_INST_PROP(n, invert_y),                                                     \
     };                                                                                             \
