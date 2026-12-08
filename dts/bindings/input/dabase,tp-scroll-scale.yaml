@@ -1,0 +1,40 @@
+description: |
+  dabase_v2: the scroll scale for the J-scroll layer, tunable from the dongle
+  console.
+
+  Divides the pad's relative finger deltas by a per-axis count before the
+  mapper turns them into wheel ticks, so `divisor-x = <8>` means eight counts
+  of finger travel per wheel unit (smaller = faster). Sub-divisor movement is
+  carried in the listener's remainder block, so slow scrolling still adds up.
+
+  This is zmk,input-processor-scaler with the divisor in devicetree properties
+  instead of input-processor cells, so `dabase_scroll` can change it at
+  runtime.
+
+compatible: "dabase,tp-scroll-scale"
+
+properties:
+  "#input-processor-cells":
+    type: int
+    required: true
+
+  divisor-x:
+    type: int
+    default: 8
+    description: |
+      Counts of horizontal finger travel per wheel unit. Smaller scrolls
+      faster; 1 makes every count a wheel unit.
+
+  divisor-y:
+    type: int
+    default: 8
+    description: |
+      Counts of vertical finger travel per wheel unit. Smaller scrolls
+      faster; 1 makes every count a wheel unit.
+
+  track-remainders:
+    type: boolean
+    description: |
+      Carry the sub-divisor leftover between events, per axis, so slow
+      movement accumulates instead of rounding to nothing. Required for a
+      usable scale; leave it set.

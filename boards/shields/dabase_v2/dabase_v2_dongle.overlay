@@ -133,15 +133,15 @@
         status = "okay";
     };
 
-    /* Same driver as zip_xy_scaler, with track-remainders so sub-divisor
-     * movement accumulates into wheel ticks. It is now the whole scroll
-     * scale: 1:1 finger counts divided by the divisor in the override. */
-    dabase_scroll_downsample: dabase_scroll_downsample {
-        compatible = "zmk,input-processor-scaler";
-        #input-processor-cells = <2>;
-        type = <INPUT_EV_REL>;
-        codes = <INPUT_REL_X INPUT_REL_Y>;
+    /* Same job as zip_xy_scaler, with the divisor in devicetree instead of
+     * the input-processor cells so `dabase_scroll` can change it live. It is
+     * the whole scroll scale: 1:1 finger counts divided by the divisor. */
+    dabase_scroll_scale: dabase_scroll_scale {
+        compatible = "dabase,tp-scroll-scale";
+        #input-processor-cells = <0>;
         track-remainders;
+        divisor-x = <8>;
+        divisor-y = <8>;
     };
 
     /* Exp73: volume keybind - defined inline (the module's own dtsi pulls
@@ -177,11 +177,12 @@
         scroll_override {
             layers = <6>;
             /* Hold J -> one finger on the pad scrolls 1:1, touchpad-style:
-             * the pad's own deltas run through the downsample into wheel
-             * ticks. 16 counts per wheel unit is a screen per ~4 mm of
-             * finger travel; dabase,tp_edge_motion keeps the wheel turning
-             * when the finger runs out of pad. */
-            input-processors = <&dabase_scroll_downsample 1 16>,
+             * the pad's own deltas run through the scale into wheel ticks.
+             * 8 counts per wheel unit is a screen per ~2 mm of finger
+             * travel; dabase,tp_edge_motion keeps the wheel turning when the
+             * finger runs out of pad, and `dabase_scroll <n>` changes the
+             * scale from the console without a rebuild. */
+            input-processors = <&dabase_scroll_scale>,
                                <&zip_xy_to_scroll_mapper>,
                                <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
             process-next;

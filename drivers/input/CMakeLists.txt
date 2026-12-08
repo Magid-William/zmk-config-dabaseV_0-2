@@ -9,4 +9,6 @@ target_sources_ifdef(CONFIG_INPUT_TPS43_POWER_POLICY app PRIVATE tps43_power_pol
 target_sources_ifdef(CONFIG_DABASE_TP_ABS_POINTER app PRIVATE tp_abs_pointer.c)
 # dabase_v2: central-side edge-motion processor, same app-target reason.
 target_sources_ifdef(CONFIG_DABASE_TP_EDGE_MOTION app PRIVATE tp_edge_motion.c)
+# dabase_v2: scroll scaler with a console-tunable divisor, same reason.
+target_sources_ifdef(CONFIG_DABASE_TP_SCROLL_SCALE app PRIVATE tp_scroll_scale.c)
 

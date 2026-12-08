@@ -207,3 +207,15 @@ config DABASE_TP_EDGE_MOTION
       are ordinary finger deltas, so the active layer's listener override
       decides what they mean.
 
+config DABASE_TP_SCROLL_SCALE
+    bool "Scroll scale with a console-tunable divisor"
+    default y
+    depends on DT_HAS_DABASE_TP_SCROLL_SCALE_ENABLED
+    depends on ZMK_POINTING
+    help
+      dabase_v2: the same job as zmk,input-processor-scaler, except the
+      divisor lives in driver data instead of the input-processor cells, so
+      `dabase_scroll` can change the scroll rate from the dongle console
+      without rebuilding. Remainders are tracked per axis, so slow movement
+      still adds up into wheel ticks.
+
