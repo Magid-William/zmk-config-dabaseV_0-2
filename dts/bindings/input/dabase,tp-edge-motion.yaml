@@ -40,10 +40,30 @@ properties:
 
   edge-margin-counts:
     type: int
-    default: 120
+    default: 128
     description: |
-      Width of the border zone on each side, in pad counts. 120 counts is
-      about 2.3 mm on the TPS43 (51.2 counts/mm).
+      Border zone width used for any side that does not set its own, in pad
+      counts. 128 counts is about 2.5 mm on the TPS43 (51.2 counts/mm).
+
+  margin-top-counts:
+    type: int
+    description: |
+      Top border zone width, in pad counts. Defaults to edge-margin-counts.
+
+  margin-right-counts:
+    type: int
+    description: |
+      Right border zone width, in pad counts. Defaults to edge-margin-counts.
+
+  margin-bottom-counts:
+    type: int
+    description: |
+      Bottom border zone width, in pad counts. Defaults to edge-margin-counts.
+
+  margin-left-counts:
+    type: int
+    description: |
+      Left border zone width, in pad counts. Defaults to edge-margin-counts.
 
   speed-min:
     type: int

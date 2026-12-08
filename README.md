@@ -25,16 +25,20 @@ finger arrived with, so a slow drift crawls and a flick flies.
 ```
               40 mm  (2048 counts)
         ┌───────────────────────────────┐
-        │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┐
-        │▒                             ▒│ │
-        │▒                             ▒│ │ 2.5 mm border zone
-   35   │▒        finger area          ▒│ │ 128 counts
-   mm   │▒                             ▒│ │
-        │▒                             ▒│ │
-        │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┘
-        └───────────────────────────────┘
+        │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┐ top: 5 mm
+        │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┘ 256 counts
+        │▒                             ▒│
+   35   │▒        finger area          ▒│ sides: 2.5 mm
+   mm   │▒                             ▒│ 128 counts
+        │▒                             ▒│
+        │▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒│ ┐ bottom: 2.5 mm
+        └───────────────────────────────┘ ┘ 128 counts
              corners push diagonally
 ```
+
+Each side has its own width (`margin-top-counts`, `margin-right-counts`,
+`margin-bottom-counts`, `margin-left-counts`); anything unset falls back to
+`edge-margin-counts`. The top is wider on purpose.
 
 While a finger sits in that border, `tp_edge_motion` keeps emitting ordinary
 relative deltas towards the edge. They are added to the pad's own deltas, not
@@ -110,7 +114,8 @@ measurable speed starts at the 100 floor.
 ```
 dabase_edge status          live speed estimate, zone, engaged state
 dabase_edge velocity off    old behaviour: ramp from speed-min to speed-max
-dabase_edge margin 96       narrower border zone
+dabase_edge margin 96       all four border zones
+dabase_edge margin 256 128 128 128   top, right, bottom, left
 dabase_edge speed 100 2000  floor and ceiling, in counts/s
 dabase_edge ramp 800        ramp length, only used with velocity off
 dabase_edge bounds 2048 1792  pad coordinate range

@@ -64,7 +64,10 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 struct tp_edge_config {
     int32_t width_counts;
     int32_t height_counts;
-    int32_t margin_counts;
+    int32_t margin_top;
+    int32_t margin_right;
+    int32_t margin_bottom;
+    int32_t margin_left;
     int32_t speed_min;
     int32_t speed_max;
     int32_t ramp_ms;
@@ -114,7 +117,10 @@ struct tp_edge_data {
     /* live-tunable copies of the config */
     int32_t width_counts;
     int32_t height_counts;
-    int32_t margin_counts;
+    int32_t margin_top;
+    int32_t margin_right;
+    int32_t margin_bottom;
+    int32_t margin_left;
     int32_t speed_min;
     int32_t speed_max;
     int32_t ramp_ms;
@@ -124,24 +130,36 @@ struct tp_edge_data {
  * +1 the high-count edge, 0 means "inside". A corner sets both, which is
  * how a corner produces diagonal movement. */
 static bool ep_zone(const struct tp_edge_data *d, int8_t *sx, int8_t *sy) {
-    int32_t margin = d->margin_counts;
+    int32_t top = d->margin_top;
+    int32_t right = d->margin_right;
+    int32_t bottom = d->margin_bottom;
+    int32_t left = d->margin_left;
 
     *sx = 0;
     *sy = 0;
 
-    if (margin < 1) {
-        margin = 1;
+    if (top < 1) {
+        top = 1;
+    }
+    if (right < 1) {
+        right = 1;
+    }
+    if (bottom < 1) {
+        bottom = 1;
+    }
+    if (left < 1) {
+        left = 1;
     }
 
-    if (d->abs_x <= margin) {
+    if (d->abs_x <= left) {
         *sx = -1;
-    } else if (d->abs_x >= d->width_counts - margin) {
+    } else if (d->abs_x >= d->width_counts - right) {
         *sx = 1;
     }
 
-    if (d->abs_y <= margin) {
+    if (d->abs_y <= top) {
         *sy = -1;
-    } else if (d->abs_y >= d->height_counts - margin) {
+    } else if (d->abs_y >= d->height_counts - bottom) {
         *sy = 1;
     }
 
@@ -431,7 +449,10 @@ static int ep_init(const struct device *dev) {
 
     d->width_counts = d->config->width_counts;
     d->height_counts = d->config->height_counts;
-    d->margin_counts = d->config->margin_counts;
+    d->margin_top = d->config->margin_top;
+    d->margin_right = d->config->margin_right;
+    d->margin_bottom = d->config->margin_bottom;
+    d->margin_left = d->config->margin_left;
     d->speed_min = d->config->speed_min;
     d->speed_max = d->config->speed_max;
     d->ramp_ms = d->config->ramp_ms;
@@ -475,8 +496,9 @@ static int ep_shell_status(const struct shell *sh, size_t argc, char **argv) {
     shell_print(sh, "edge motion: %s  touching:%d engaged:%d", d->enabled ? "on" : "off",
                 d->touching, d->engaged);
     shell_print(sh, "  abs:%d,%d zone:dx=%d dy=%d", (int)d->abs_x, (int)d->abs_y, sx, sy);
-    shell_print(sh, "  pad:%dx%d counts  margin:%d counts", (int)d->width_counts,
-                (int)d->height_counts, (int)d->margin_counts);
+    shell_print(sh, "  pad:%dx%d counts", (int)d->width_counts, (int)d->height_counts);
+    shell_print(sh, "  margins: top:%d right:%d bottom:%d left:%d counts", (int)d->margin_top,
+                (int)d->margin_right, (int)d->margin_bottom, (int)d->margin_left);
     shell_print(sh, "  speed:%d..%d px/s  ramp:%d ms", (int)d->speed_min, (int)d->speed_max,
                 (int)d->ramp_ms);
     shell_print(sh, "  velocity:%s  entry:%d  est:%d peak:%d counts/s",
@@ -508,20 +530,38 @@ static int ep_shell_onoff(const struct shell *sh, size_t argc, char **argv) {
 
 static int ep_shell_margin(const struct shell *sh, size_t argc, char **argv) {
     struct tp_edge_data *d = ep_shell_data();
-    int32_t v = (int32_t)strtol(argv[1], NULL, 10);
-
-    ARG_UNUSED(argc);
+    int32_t v[4];
 
     if (d == NULL) {
         return -ENODEV;
     }
-    if (v < 1 || v > 1000) {
-        shell_error(sh, "margin must be 1..1000 counts");
+
+    if (argc == 2) {
+        /* One value sets all four sides. */
+        v[0] = v[1] = v[2] = v[3] = (int32_t)strtol(argv[1], NULL, 10);
+    } else if (argc == 5) {
+        for (size_t i = 0; i < 4; i++) {
+            v[i] = (int32_t)strtol(argv[1 + i], NULL, 10);
+        }
+    } else {
+        shell_error(sh, "usage: dabase_edge margin <all> | <top> <right> <bottom> <left>");
         return -EINVAL;
     }
 
-    d->margin_counts = v;
-    shell_print(sh, "margin: %d counts", (int)d->margin_counts);
+    for (size_t i = 0; i < 4; i++) {
+        if (v[i] < 1 || v[i] > 1000) {
+            shell_error(sh, "each margin must be 1..1000 counts");
+            return -EINVAL;
+        }
+    }
+
+    d->margin_top = v[0];
+    d->margin_right = v[1];
+    d->margin_bottom = v[2];
+    d->margin_left = v[3];
+
+    shell_print(sh, "margins: top:%d right:%d bottom:%d left:%d counts", (int)d->margin_top,
+                (int)d->margin_right, (int)d->margin_bottom, (int)d->margin_left);
     return 0;
 }
 
@@ -611,7 +651,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
     ep_sub,
     SHELL_CMD(status, NULL, "Show edge-motion state", ep_shell_status),
     SHELL_CMD(toggle, NULL, "Enable/disable edge motion", ep_shell_onoff),
-    SHELL_CMD_ARG(margin, NULL, "<counts> (1..1000)", ep_shell_margin, 2, 0),
+    SHELL_CMD_ARG(margin, NULL, "<all> | <top> <right> <bottom> <left>", ep_shell_margin, 2, 3),
     SHELL_CMD_ARG(speed, NULL, "<min> <max> px/s", ep_shell_speed, 3, 0),
     SHELL_CMD_ARG(ramp, NULL, "<ms> (0..5000)", ep_shell_ramp, 2, 0),
     SHELL_CMD_ARG(bounds, NULL, "<xcounts> <ycounts>", ep_shell_bounds, 3, 0),
@@ -625,7 +665,13 @@ SHELL_CMD_REGISTER(dabase_edge, &ep_sub, "TPS43 edge motion (keep moving at the 
     static const struct tp_edge_config ep_config_##n = {                                           \
         .width_counts = DT_INST_PROP(n, width_counts),                                             \
         .height_counts = DT_INST_PROP(n, height_counts),                                           \
-        .margin_counts = DT_INST_PROP(n, edge_margin_counts),                                      \
+        .margin_top = DT_INST_PROP_OR(n, margin_top_counts, DT_INST_PROP(n, edge_margin_counts)),  \
+        .margin_right =                                                                            \
+            DT_INST_PROP_OR(n, margin_right_counts, DT_INST_PROP(n, edge_margin_counts)),          \
+        .margin_bottom =                                                                           \
+            DT_INST_PROP_OR(n, margin_bottom_counts, DT_INST_PROP(n, edge_margin_counts)),         \
+        .margin_left =                                                                             \
+            DT_INST_PROP_OR(n, margin_left_counts, DT_INST_PROP(n, edge_margin_counts)),           \
         .speed_min = DT_INST_PROP(n, speed_min),                                                   \
         .speed_max = DT_INST_PROP(n, speed_max),                                                   \
         .ramp_ms = DT_INST_PROP(n, ramp_ms),                                                       \
