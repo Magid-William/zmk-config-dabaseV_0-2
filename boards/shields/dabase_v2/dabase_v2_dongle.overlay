@@ -113,6 +113,9 @@
         height-counts = <1792>;
         edge-margin-counts = <128>;
         margin-top-counts = <256>;
+        margin-right-counts = <160>;
+        margin-bottom-counts = <160>;
+        margin-left-counts = <256>;
         speed-min = <100>;
         speed-max = <2000>;
         ramp-ms = <800>;
