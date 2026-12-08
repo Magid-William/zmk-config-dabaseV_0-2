@@ -7,9 +7,9 @@ border and it keeps moving instead of stopping dead.
 That is the whole idea: the pad has an edge, the feature takes it away.
 
 ```
-  before          finger ........................> ▒│  cursor stops at the bezel
+  before: finger ........................> ▒│  cursor stops at the bezel
 
-  after           finger ........................> ▒│──▶──▶──▶ keeps going
+  after: finger .........................> ▒│──▶──▶──▶ keeps going
 ```
 
 The border push is called **EdgeMotion** in the Synaptics touchpad drivers.
