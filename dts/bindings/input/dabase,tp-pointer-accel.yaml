@@ -1,0 +1,82 @@
+description: |
+  dabase_v2: RawAccel-style pointer acceleration for the TPS43 pad, applied on
+  the split central.
+
+  Scales the pad's relative deltas by a gain that depends on the finger speed.
+  The curve is Raw Accel's "synchronous" style with the gain switch: the
+  sensitivity shape is integrated into a gain table at init, so motivity,
+  sync-speed, gamma and smooth keep the meaning they have in a Raw Accel
+  profile. Only REL_X/REL_Y are touched, so the scroll and volume layers -
+  which consume those events before this node runs - are unaffected.
+
+  Every parameter can be changed at runtime with the `dabase_accel` shell
+  command; this node only supplies the boot defaults.
+
+compatible: "dabase,tp-pointer-accel"
+
+properties:
+  "#input-processor-cells":
+    type: int
+    required: true
+
+  start-enabled:
+    type: boolean
+    description: |
+      Enable acceleration at boot. The shell can toggle it either way.
+
+  sensitivity:
+    type: int
+    default: 100
+    description: |
+      Flat multiplier applied on top of the curve, in percent. Raw Accel calls
+      this the output DPI (relative to its 1000 DPI normalisation).
+
+  sync-speed-milli:
+    type: int
+    default: 5000
+    description: |
+      Synchronous speed in counts per millisecond, times 1000. The curve is
+      centred here: 5000 is 5 counts/ms, about 108 mm/s on this pad.
+
+  motivity-milli:
+    type: int
+    default: 1500
+    description: |
+      Motivity times 1000. The gain runs from 1/motivity to motivity, so 1500
+      means a range of 0.667x to 1.5x.
+
+  gamma-milli:
+    type: int
+    default: 1000
+    description: |
+      Gamma times 1000: how abruptly the curve changes around the synchronous
+      speed.
+
+  smooth-milli:
+    type: int
+    default: 500
+    description: |
+      Smooth times 1000: how softly the curve tails in and out. Raw Accel
+      recommends 0.5, which is what this default is.
+
+  cap-milli:
+    type: int
+    default: 0
+    description: |
+      Optional ceiling on the output speed, in counts per millisecond times
+      1000. 0 disables the cap.
+
+  avg-ms:
+    type: int
+    default: 20
+    description: |
+      Half-life of the speed average, in milliseconds. The pad reports at
+      100 Hz, so a few reports of smoothing keeps the gain from jumping
+      between frames. 0 uses the raw per-report speed.
+
+  counts-per-mm:
+    type: int
+    default: 46
+    description: |
+      Pad resolution after the driver's own sensitivity, used only for the
+      mm/s readout of `dabase_accel status`.

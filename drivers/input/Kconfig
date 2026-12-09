@@ -219,3 +219,16 @@ config DABASE_TP_SCROLL_SCALE
       without rebuilding. Remainders are tracked per axis, so slow movement
       still adds up into wheel ticks.
 
+config DABASE_TP_POINTER_ACCEL
+    bool "RawAccel-style pointer acceleration for the pad"
+    default y
+    depends on DT_HAS_DABASE_TP_POINTER_ACCEL_ENABLED
+    depends on ZMK_POINTING
+    help
+      dabase_v2: scales the pad's relative deltas by a gain that follows the
+      finger speed. The curve is Raw Accel's synchronous style with the gain
+      switch, built into a table at init, and every parameter is live on the
+      `dabase_accel` shell command. Only REL_X/REL_Y are touched, so the
+      scroll layer (which consumes them first) and the volume layer never see
+      it.
+

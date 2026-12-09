@@ -133,6 +133,28 @@
         status = "okay";
     };
 
+    /* RawAccel-style pointer acceleration, on the dongle instead of the OS.
+     * Only REL_X/REL_Y are scaled, so the scroll override (which turns them
+     * into wheel ticks before this runs) and the volume layer are outside
+     * it. Defaults are the tuned Raw Accel profile from the desktop: the
+     * synchronous curve, motivity 1.5 around 5 counts/ms (~108 mm/s), with a
+     * flat 80% on top - 100% is the pad's own 1:1 speed. `dabase_accel`
+     * moves every one of these live; the node only sets the boot state. */
+    tp_ptr_accel: tp_ptr_accel {
+        compatible = "dabase,tp-pointer-accel";
+        #input-processor-cells = <0>;
+
+        start-enabled;
+        sensitivity = <80>;
+        sync-speed-milli = <5000>;
+        motivity-milli = <1500>;
+        gamma-milli = <1000>;
+        smooth-milli = <500>;
+        cap-milli = <0>;
+        avg-ms = <20>;
+        counts-per-mm = <46>;
+    };
+
     /* Same job as zip_xy_scaler, with the divisor in devicetree instead of
      * the input-processor cells so `dabase_scroll` can change it live. It is
      * the whole scroll scale: 1:1 finger counts divided by the divisor. */
@@ -172,7 +194,8 @@
          * it works on the normal layers and (through the scroll override's
          * process-next) on the scroll layer, while volume never reaches it. */
         input-processors = <&tp_temp_layer 5 150>,
-                           <&tp_edge_motion>;
+                           <&tp_edge_motion>,
+                           <&tp_ptr_accel>;
 
         scroll_override {
             layers = <6>;
