@@ -232,10 +232,20 @@ function strip(s) {
 
 async function connect() {
   try {
-    port = await navigator.serial.requestPort({});
+    // A port granted earlier in this browser reconnects without a picker.
+    const granted = await navigator.serial.getPorts();
+    port = granted[0] || await navigator.serial.requestPort({
+      filters: [{ usbVendorId: 0x239A }] // Adafruit / XIAO
+    });
     await port.open({ baudRate: BAUD });
   } catch (e) {
-    log("open failed: " + e.message, "err");
+    if (/No port selected/.test(e.message)) {
+      log("no port chosen - in the picker, select the XIAO (COM8). " +
+          "If no picker appeared at all, this tab cannot use Web Serial: " +
+          "open this page in Chrome or Edge.", "err");
+    } else {
+      log("open failed: " + e.message, "err");
+    }
     return;
   }
 
