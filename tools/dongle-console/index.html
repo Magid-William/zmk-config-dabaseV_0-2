@@ -495,7 +495,7 @@ function drawCurve() {
     ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
     ctx.fillText(mm + "", x - 7, h - 8);
   }
-  ctx.fillText("mm/s", w - padR - 26, h - 8);
+  ctx.fillText("mm/s", w - padR - 28, padT + 9);
 
   // 1:1 reference
   ctx.strokeStyle = "#3b4a5e"; ctx.setLineDash([4, 4]);

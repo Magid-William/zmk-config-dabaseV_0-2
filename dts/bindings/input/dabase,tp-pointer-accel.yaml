@@ -19,6 +19,13 @@ properties:
     type: int
     required: true
 
+  track-remainders:
+    type: boolean
+    description: |
+      Declared because the input listener looks the property up on every
+      processor in a chain. This node keeps its own per-axis carry instead, so
+      leaving it unset is normal.
+
   start-enabled:
     type: boolean
     description: |
