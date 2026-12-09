@@ -235,7 +235,7 @@ async function connect() {
     // A port granted earlier in this browser reconnects without a picker.
     const granted = await navigator.serial.getPorts();
     port = granted[0] || await navigator.serial.requestPort({
-      filters: [{ usbVendorId: 0x239A }] // Adafruit / XIAO
+      filters: [{ usbVendorId: 0x1D50, usbProductId: 0x615E }] // ZMK CDC (the dongle)
     });
     await port.open({ baudRate: BAUD });
   } catch (e) {
