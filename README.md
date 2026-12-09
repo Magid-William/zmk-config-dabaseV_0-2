@@ -133,6 +133,63 @@ is not armed at all.
 
 ---
 
+## Acceleration
+
+The cursor accelerates with hand speed, the way Raw Accel shapes it on the
+desktop - except this runs on the dongle, so Windows stays untouched.
+
+```
+ gain
+  1.5 ┤                            ╭──────  flick: 1.5x
+      │                        ╭───╯
+  1.0 ┤────────────────────╭───╯        1:1
+      │                ╭───╯
+ 0.67 ┤────────────────╯                crawl: 0.67x
+      └──────┬─────────┬───────┬────► hand speed
+            50       108      400     mm/s
+                  sync speed
+```
+
+The curve is Raw Accel's **synchronous** style with the gain switch: the
+sensitivity shape is integrated into a gain table at boot, over
+2^-3..2^9 counts/ms in log2 steps of 1/8, and interpolated per report. It is
+the same maths as `accel-synchronous.hpp`, so the numbers from a Raw Accel
+profile keep their meaning. `sens` is the flat multiplier on top, Raw Accel's
+output DPI - 100% is the pad's own 1:1 speed.
+
+| knob | what | default |
+|------|------|---------|
+| `sens` | flat multiplier, percent | 80 |
+| `sync` | centre of the curve, counts/ms | 5 (≈108 mm/s) |
+| `motivity` | gain range, 1/m … m | 1.5 |
+| `gamma` | how abrupt the change is | 1.0 |
+| `smooth` | how softly it tails in and out | 0.5 |
+| `cap` | output ceiling, counts/ms (0 = off) | off |
+| `avg` | speed averaging half-life, ms | 20 |
+
+Speed is measured from the pad's own deltas: they are accumulated per report
+and divided by the elapsed time, then smoothed. The output is integer HID
+counts, so each axis carries its fraction - at 0.53x the cursor still moves
+smoothly instead of losing every count to truncation.
+
+Only `REL_X`/`REL_Y` are touched. The scroll layer turns X/Y into wheel ticks
+before the base chain runs, and the volume layer never reaches it, so both are
+unaffected. The edge-motion push is emitted as ordinary deltas, so it is
+accelerated too.
+
+```
+dabase_accel status        live speed in c/ms and mm/s, current gain
+dabase_accel on|off        A/B against the raw pad
+dabase_accel sens 100      25% faster than the shipped 80
+dabase_accel sync 4        move the knee
+dabase_accel reset         back to the devicetree defaults
+```
+
+The full parameter set is also in `tools/dongle-console`, a browser page that
+talks to the console over Web Serial and plots this curve with a live dot.
+
+---
+
 ## Tuning, live from the dongle console
 
 ```
@@ -147,6 +204,8 @@ dabase_edge bounds 2048 1792  pad coordinate range
 dabase_edge toggle          on/off
 dabase_scroll 8             scroll scale, live: 8 counts per wheel tick
 dabase_scroll                show the current scale
+dabase_accel status          live speed and gain
+dabase_accel sens 100        flat multiplier on the curve
 ```
 
 The scroll scale is a devicetree default in the dongle overlay:
@@ -190,6 +249,8 @@ then drag the `.uf2` onto the `XIAO-SENSE` drive.
 |------|------|
 | `drivers/input/tp_edge_motion.c` | border push, speed tracking, shell |
 | `dts/bindings/input/dabase,tp-edge-motion.yaml` | devicetree properties |
+| `drivers/input/tp_ptr_accel.c` | Raw Accel-style curve, live shell |
 | `drivers/input/tp_scroll_scale.c` | scroll scale with the live divisor |
+| `tools/dongle-console/index.html` | browser console (Web Serial) |
 | `boards/shields/dabase_v2/dabase_v2_dongle.overlay` | the two listener chains |
 | `drivers/input/tp_abs_pointer.c` | retired anchor/velocity model, kept disabled for A/B |
