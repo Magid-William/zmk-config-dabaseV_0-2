@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dabase console</title>
+<style>
+  :root {
+    --bg: #101216;
+    --panel: #171a21;
+    --line: #262b36;
+    --text: #dfe4ee;
+    --dim: #8b94a7;
+    --acc: #7cc7ff;
+    --ok: #6ee7a0;
+    --warn: #f0c469;
+    --bad: #f08c8c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding: 14px 18px; border-bottom: 1px solid var(--line); background: #0c0e12;
+    position: sticky; top: 0; z-index: 5;
+  }
+  h1 { font-size: 15px; margin: 0 12px 0 0; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .chip {
+    padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px;
+    font-size: 12px; color: var(--dim); white-space: nowrap;
+  }
+  .chip b { color: var(--text); font-weight: 600; }
+  .chip.on { border-color: #2e4a3c; color: var(--ok); }
+  .chip.hot { border-color: #4a3e2e; color: var(--warn); }
+  main { display: grid; gap: 14px; padding: 14px 18px 40px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 7px 0; flex-wrap: wrap; }
+  .row label { min-width: 74px; color: var(--dim); font-size: 12px; }
+  input[type=number], input[type=text], select {
+    background: #0e1116; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 7px; font: inherit; width: 82px;
+  }
+  input[type=range] { flex: 1; min-width: 120px; accent-color: var(--acc); }
+  input.wide { width: 100%; }
+  button {
+    background: #1d2430; color: var(--text); border: 1px solid #2b3342;
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: #3c4a61; }
+  button.primary { background: #1b3a52; border-color: #2b5a7d; color: #cfe9ff; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .45; cursor: default; }
+  .val { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: var(--acc); }
+  .note { color: var(--dim); font-size: 12px; margin-top: 8px; }
+  canvas { width: 100%; height: 210px; display: block; }
+  .console-card { grid-column: 1 / -1; }
+  #log {
+    height: 190px; overflow: auto; background: #0b0d11; border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font: 12px/1.5 ui-monospace, "Cascadia Code", monospace;
+    white-space: pre-wrap; color: #b9c2d4;
+  }
+  #log .cmd { color: var(--acc); }
+  #log .err { color: var(--bad); }
+  .hidden { display: none; }
+  .saved { border-color: #2e4a3c; color: var(--ok); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>dabase console</h1>
+  <button id="connect" class="primary">Connect</button>
+  <button id="disconnect" disabled>Disconnect</button>
+  <button id="bootloader" class="ghost" disabled title="Reboot the dongle into the UF2 bootloader">UF2 mode</button>
+  <label class="chip" title="Send every panel value again after reconnecting"><input type="checkbox" id="reapply"> reapply on connect</label>
+  <div class="chips">
+    <span class="chip" id="chip-edge">edge <b>?</b></span>
+    <span class="chip" id="chip-scroll">scroll <b>?</b></span>
+    <span class="chip" id="chip-accel">accel <b>?</b></span>
+    <span class="chip" id="chip-speed">speed <b>?</b></span>
+    <span class="chip" id="chip-gain">gain <b>?</b></span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Edge motion</h2>
+    <div class="row">
+      <label>state</label>
+      <button id="edge-toggle">toggle</button>
+      <span class="note" id="edge-state">—</span>
+    </div>
+    <div class="row">
+      <label>margins</label>
+      <input type="number" id="m-top" min="1" max="1000" step="1" value="256" title="top">
+      <input type="number" id="m-right" min="1" max="1000" step="1" value="160" title="right">
+      <input type="number" id="m-bottom" min="1" max="1000" step="1" value="160" title="bottom">
+      <input type="number" id="m-left" min="1" max="1000" step="1" value="256" title="left">
+      <button id="m-apply">apply</button>
+    </div>
+    <div class="note">top · right · bottom · left, in pad counts (51.2 per mm)</div>
+    <div class="row">
+      <label>speed</label>
+      <input type="number" id="s-min" min="10" max="5000" step="10" value="100">
+      <input type="number" id="s-max" min="10" max="5000" step="10" value="2000">
+      <button id="s-apply">apply</button>
+    </div>
+    <div class="row">
+      <label>ramp</label>
+      <input type="number" id="ramp" min="0" max="5000" step="50" value="800">
+      <span class="note">ms, only with velocity off</span>
+    </div>
+    <div class="row">
+      <label>velocity</label>
+      <select id="velocity"><option value="on">inherited</option><option value="off">ramp</option></select>
+      <label>push</label>
+      <select id="always"><option value="off">from inside</option><option value="on">always</option></select>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Accel</h2>
+    <div class="row">
+      <label>state</label>
+      <button id="acc-toggle">on</button>
+      <span class="note" id="acc-state">—</span>
+    </div>
+    <div class="row">
+      <label>sens</label>
+      <input type="range" id="a-sens" min="10" max="300" step="5" value="80">
+      <span class="val" id="a-sens-v">80%</span>
+    </div>
+    <div class="row">
+      <label>sync</label>
+      <input type="number" id="a-sync" min="0.1" max="500" step="0.1" value="5">
+      <span class="note">c/ms, ≈ <span id="a-sync-mm">108</span> mm/s</span>
+    </div>
+    <div class="row">
+      <label>motivity</label>
+      <input type="number" id="a-mot" min="1.01" max="10" step="0.05" value="1.5">
+      <label>gamma</label>
+      <input type="number" id="a-gamma" min="0.05" max="10" step="0.05" value="1">
+    </div>
+    <div class="row">
+      <label>smooth</label>
+      <input type="number" id="a-smooth" min="0" max="10" step="0.05" value="0.5">
+      <label>cap</label>
+      <input type="number" id="a-cap" min="0" max="200" step="0.5" value="0" title="counts/ms, 0 = off">
+    </div>
+    <div class="row">
+      <label>avg</label>
+      <input type="number" id="a-avg" min="0" max="500" step="5" value="20">
+      <span class="note">ms of speed smoothing</span>
+    </div>
+    <div class="row">
+      <button id="a-reset" class="ghost">reset to defaults</button>
+      <span class="note">every change is live; nothing is persisted across a reboot</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Gain curve</h2>
+    <canvas id="curve"></canvas>
+    <div class="note" id="curve-note">connect to see the live point</div>
+  </section>
+
+  <section class="card">
+    <h2>Scroll</h2>
+    <div class="row">
+      <label>x / y</label>
+      <input type="number" id="sc-x" min="1" max="256" step="1" value="8">
+      <input type="number" id="sc-y" min="1" max="256" step="1" value="8">
+      <button id="sc-apply">apply</button>
+    </div>
+    <div class="note">counts per wheel tick, smaller = faster. ≈ <span id="sc-mm">2.1</span> mm per tick.</div>
+  </section>
+
+  <section class="card">
+    <h2>Presets</h2>
+    <div class="row">
+      <input type="text" id="preset-name" class="wide" placeholder="name this setup">
+    </div>
+    <div class="row">
+      <button id="preset-save">save current</button>
+      <button id="preset-export" class="ghost">export</button>
+      <label class="ghost"><input type="file" id="preset-import" accept=".json" class="hidden"><button id="preset-import-btn" class="ghost">import</button></label>
+    </div>
+    <div class="row" id="preset-list"></div>
+  </section>
+
+  <section class="card console-card">
+    <h2>Console</h2>
+    <div id="log"></div>
+    <div class="row">
+      <input type="text" id="cmd" class="wide" placeholder="dabase_accel status">
+      <button id="send">send</button>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------- serial ---
+
+const PROMPT = "uart:~$";
+const BAUD = 115200;
+const COUNTS_PER_MM = 51.2 * 0.9;   // pad resolution × driver sensitivity
+
+let port = null, reader = null, writer = null, decoder = new TextDecoder();
+let connected = false, buf = "", waiter = null, waitSeq = 0;
+
+const $ = (id) => document.getElementById(id);
+const logEl = $("log");
+
+function log(line, cls) {
+  const atBottom = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 20;
+  const span = document.createElement("span");
+  if (cls) span.className = cls;
+  span.textContent = line + "\n";
+  logEl.appendChild(span);
+  if (atBottom) logEl.scrollTop = logEl.scrollHeight;
+}
+
+function strip(s) {
+  return s.replace(/\x1b\[[0-9;]*m/g, "").replace(/[\x00-\x08\x0b-\x1f]/g, "");
+}
+
+async function connect() {
+  try {
+    port = await navigator.serial.requestPort({});
+    await port.open({ baudRate: BAUD });
+  } catch (e) {
+    log("open failed: " + e.message, "err");
+    return;
+  }
+
+  reader = port.readable.getReader();
+  writer = port.writable.getWriter();
+  connected = true;
+  setConnected(true);
+  log("connected at " + BAUD);
+
+  readLoop();
+
+  await new Promise(r => setTimeout(r, 400));
+  await poll(true);
+  if ($("reapply").checked) {
+    for (const c of currentCommands()) await exec(c, true);
+  }
+}
+
+async function readLoop() {
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      if (waiter && buf.includes(PROMPT)) {
+        const w = waiter;
+        waiter = null;
+        w.resolve(strip(buf));
+      }
+    }
+  } catch (e) {
+    if (connected) log("read stopped: " + e.message, "err");
+  }
+}
+
+function exec(cmd, quiet) {
+  return new Promise((resolve, reject) => {
+    if (!connected || !writer) { reject(new Error("not connected")); return; }
+    const id = ++waitSeq;
+    buf = "";
+    const timer = setTimeout(() => {
+      if (waiter && waiter.id === id) { waiter = null; reject(new Error("timeout")); }
+    }, 1200);
+    waiter = {
+      id,
+      resolve: (text) => {
+        clearTimeout(timer);
+        if (!quiet) log(text.split("\n").filter(Boolean).slice(0, 8).join("\n"));
+        resolve(text);
+      },
+    };
+    if (!quiet) log(cmd, "cmd");
+    writer.write(new TextEncoder().encode(cmd + "\r\n"));
+  });
+}
+
+/* fire-and-forget with a short debounce, used by the panels */
+const timers = {};
+function sendDebounced(key, cmd, ms = 160) {
+  clearTimeout(timers[key]);
+  timers[key] = setTimeout(() => exec(cmd).catch(e => log(e.message, "err")), ms);
+}
+
+function setConnected(on) {
+  connected = on;
+  $("connect").disabled = on;
+  $("disconnect").disabled = !on;
+  $("bootloader").disabled = !on;
+  logEl.classList.toggle("hidden", false);
+}
+
+async function disconnect(quiet) {
+  connected = false;
+  try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch {}
+  try { if (writer) { writer.releaseLock(); } } catch {}
+  try { if (port) { await port.close(); } } catch {}
+  reader = writer = null;
+  setConnected(false);
+  if (!quiet) log("disconnected");
+}
+
+// ---------------------------------------------------------------- panels ---
+
+function noteEdge(text) { $("edge-state").textContent = text; }
+
+async function poll(first) {
+  if (!connected) return;
+  try {
+    const edge = await exec("dabase_edge status", true);
+    parseEdge(edge);
+    const scroll = await exec("dabase_scroll", true);
+    parseScroll(scroll);
+    const accel = await exec("dabase_accel status", true);
+    parseAccel(accel);
+    if (first) log("status synced");
+  } catch (e) {
+    if (!first) log("poll: " + e.message, "err");
+  }
+}
+
+function parseEdge(text) {
+  const on = /edge motion:\s*(on|off)/.exec(text);
+  const armed = /armed:(\d)/.exec(text);
+  const engaged = /engaged:(\d)/.exec(text);
+  const margins = /margins: top:(\d+) right:(\d+) bottom:(\d+) left:(\d+)/.exec(text);
+  const speed = /speed:(\d+)\.\.(\d+)/.exec(text);
+  const velocity = /velocity:(on|off)/.exec(text);
+  const push = /push:(from-inside|always)/.exec(text);
+
+  if (on) { noteEdge(on[1]); $("chip-edge").className = "chip " + (on[1] === "on" ? "on" : ""); $("chip-edge").innerHTML = "edge <b>" + on[1] + "</b>"; }
+  if (armed && engaged) $("chip-edge").classList.toggle("hot", engaged[1] === "1");
+  if (margins) {
+    $("m-top").value = margins[1]; $("m-right").value = margins[2];
+    $("m-bottom").value = margins[3]; $("m-left").value = margins[4];
+  }
+  if (speed) { $("s-min").value = speed[1]; $("s-max").value = speed[2]; }
+  if (velocity) $("velocity").value = velocity[1];
+  if (push) $("always").value = push[1] === "always" ? "on" : "off";
+}
+
+function parseScroll(text) {
+  const m = /scroll:\s*x:(\d+)\s*y:(\d+)/.exec(text);
+  if (!m) return;
+  $("sc-x").value = m[1]; $("sc-y").value = m[2];
+  $("sc-mm").textContent = ((+m[1] + +m[2]) / 2 / COUNTS_PER_MM).toFixed(1);
+  $("chip-scroll").innerHTML = "scroll <b>" + m[1] + "/" + m[2] + "</b>";
+}
+
+const ACC = { enabled: false, sens: 0.8, sync: 5, mot: 1.5, gamma: 1, smooth: 0.5, cap: 0, avg: 20 };
+let live = { speed: 0, gain: 0 };
+
+function parseAccel(text) {
+  const head = /accel:\s*(on|off)\s+sens:(\d+)%/.exec(text);
+  const curve = /sync:([\d.]+)\s+motivity:([\d.]+)\s+gamma:([\d.]+)\s+smooth:([\d.]+)\s+cap:(\S+)/.exec(text);
+  const speed = /speed:([\d.]+) c\/ms \(([\d.]+) mm\/s\)\s+gain:([\d.]+)/.exec(text);
+
+  if (head) {
+    ACC.enabled = head[1] === "on";
+    ACC.sens = +head[2] / 100;
+    $("acc-toggle").textContent = ACC.enabled ? "off" : "on";
+    $("a-sens").value = +head[2];
+    $("a-sens-v").textContent = head[2] + "%";
+    $("chip-accel").className = "chip " + (ACC.enabled ? "on" : "");
+    $("chip-accel").innerHTML = "accel <b>" + head[1] + "</b>";
+  }
+  if (curve) {
+    ACC.sync = +curve[1]; ACC.mot = +curve[2]; ACC.gamma = +curve[3]; ACC.smooth = +curve[4];
+    ACC.cap = curve[5] === "off" ? 0 : +curve[5];
+    $("a-sync").value = ACC.sync; $("a-mot").value = ACC.mot;
+    $("a-gamma").value = ACC.gamma; $("a-smooth").value = ACC.smooth;
+    $("a-cap").value = ACC.cap;
+    $("chip-gain").innerHTML = "gain <b>" + (ACC.sens).toFixed(2) + "× base</b>";
+    rebuildTable();
+  }
+  if (speed) {
+    live.speed = +speed[1]; live.gain = +speed[3];
+    $("chip-speed").innerHTML = "speed <b>" + speed[2] + " mm/s</b>";
+    $("chip-gain").innerHTML = "gain <b>" + live.gain.toFixed(2) + "×</b>";
+    drawCurve();
+  }
+}
+
+// ---------------------------------------------------------------- curve ---
+
+const LOG_START = -3, LOG_STOP = 9, PER_OCT = 8, TABLES = (LOG_STOP - LOG_START) * PER_OCT + 1;
+let table = [];
+
+function sensAt(x) {
+  if (x <= 0) return 1 / ACC.mot;
+  const logMot = Math.log(ACC.mot);
+  const gammaConst = ACC.gamma / logMot;
+  const sharpness = ACC.smooth > 0 ? 0.5 / ACC.smooth : 16;
+  const logDiff = Math.log(x) - Math.log(ACC.sync);
+
+  if (sharpness >= 16) {
+    const ls = gammaConst * logDiff;
+    if (ls < -1) return 1 / ACC.mot;
+    if (ls > 1) return ACC.mot;
+    return Math.exp(ls * logMot);
+  }
+  if (logDiff > 0) {
+    const e = Math.pow(Math.tanh(Math.pow(gammaConst * logDiff, sharpness)), 1 / sharpness);
+    return Math.exp(e * logMot);
+  }
+  if (logDiff < 0) {
+    const e = -Math.pow(Math.tanh(Math.pow(-gammaConst * logDiff, sharpness)), 1 / sharpness);
+    return Math.exp(e * logMot);
+  }
+  return 1;
+}
+
+function rebuildTable() {
+  table = [];
+  let px = 0, ps = 1 / ACC.mot, integral = 0;
+  for (let i = 0; i < TABLES; i++) {
+    const x = Math.pow(2, LOG_START + i / PER_OCT);
+    const s = sensAt(x);
+    integral += 0.5 * (ps + s) * (x - px);
+    table.push(integral / x);
+    px = x; ps = s;
+  }
+  drawCurve();
+}
+
+function gainAt(v) {
+  if (!table.length) return 1;
+  if (v <= 0) return table[0];
+  const pos = (Math.log2(v) - LOG_START) * PER_OCT;
+  if (pos <= 0) return table[0];
+  if (pos >= TABLES - 1) return table[TABLES - 1];
+  const i = Math.floor(pos), f = pos - i;
+  return table[i] + (table[i + 1] - table[i]) * f;
+}
+
+function gainFinal(v) {
+  let g = (v > 0 ? gainAt(v) : 1) * ACC.sens;
+  if (ACC.cap > 0 && v > 0) g = Math.min(g, ACC.cap / v);
+  return Math.min(g, 16);
+}
+
+const canvas = $("curve");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(300, r.width * dpr);
+  canvas.height = Math.max(160, r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawCurve();
+}
+window.addEventListener("resize", resize);
+
+function drawCurve() {
+  const r = canvas.getBoundingClientRect();
+  const w = r.width, h = r.height;
+  if (!w) return;
+  ctx.clearRect(0, 0, w, h);
+
+  const padL = 34, padR = 10, padT = 10, padB = 22;
+  const vMin = 0.15, vMax = 60;               // counts/ms, log axis
+  const gMax = Math.max(1.8, ACC.mot * ACC.sens * 1.05);
+
+  const xOfV = (v) => padL + (Math.log(v / vMin) / Math.log(vMax / vMin)) * (w - padL - padR);
+  const yOfG = (g) => h - padB - (g / gMax) * (h - padT - padB);
+
+  // grid: gain 0, 0.5, 1, 1.5, 2
+  ctx.strokeStyle = "#242a35"; ctx.fillStyle = "#77819a"; ctx.font = "10px ui-sans-serif"; ctx.lineWidth = 1;
+  for (let g = 0; g <= gMax; g += 0.5) {
+    ctx.beginPath(); ctx.moveTo(padL, yOfG(g)); ctx.lineTo(w - padR, yOfG(g)); ctx.stroke();
+    ctx.fillText(g.toFixed(1) + "×", 4, yOfG(g) + 3);
+  }
+  for (const mm of [10, 25, 50, 100, 200, 400, 800]) {
+    const v = mm * COUNTS_PER_MM / 1000;
+    if (v < vMin || v > vMax) continue;
+    const x = xOfV(v);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+    ctx.fillText(mm + "", x - 7, h - 8);
+  }
+  ctx.fillText("mm/s", w - padR - 26, h - 8);
+
+  // 1:1 reference
+  ctx.strokeStyle = "#3b4a5e"; ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(padL, yOfG(1)); ctx.lineTo(w - padR, yOfG(1)); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // curve
+  ctx.strokeStyle = "#7cc7ff"; ctx.lineWidth = 2; ctx.beginPath();
+  for (let px = padL; px <= w - padR; px++) {
+    const v = vMin * Math.pow(vMax / vMin, (px - padL) / (w - padL - padR));
+    const y = yOfG(Math.min(gainFinal(v), gMax));
+    if (px === padL) ctx.moveTo(px, y); else ctx.lineTo(px, y);
+  }
+  ctx.stroke();
+
+  // live point
+  if (live.speed > 0) {
+    const v = Math.min(Math.max(live.speed, vMin), vMax);
+    const x = xOfV(v), y = yOfG(Math.min(live.gain, gMax));
+    ctx.fillStyle = live.gain >= 1 ? "#6ee7a0" : "#f0c469";
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    $("curve-note").textContent =
+      "live: " + live.speed.toFixed(2) + " c/ms → " + live.gain.toFixed(2) + "×  " +
+      "(1:1 would be 1.00×)";
+  } else {
+    $("curve-note").textContent = "connect, then move a finger to see the live point";
+  }
+}
+
+// ---------------------------------------------------------------- wiring ---
+
+$("connect").onclick = connect;
+$("disconnect").onclick = () => disconnect();
+
+$("bootloader").onclick = async () => {
+  if (!confirm("Reboot the dongle into the UF2 bootloader? The console will close.")) return;
+  try {
+    await exec("devmem 0x4000051C 32 0x57");
+    log("bootloader armed; rebooting");
+    await exec("kernel reboot cold").catch(() => {});
+  } catch (e) { log(e.message, "err"); }
+  await disconnect(true);
+  log("drop dabase_v2_dongle.uf2 on the XIAO-SENSE drive");
+};
+
+$("edge-toggle").onclick = () => exec("dabase_edge toggle").catch(e => log(e.message, "err"));
+$("m-apply").onclick = () => exec("dabase_edge margin " + ["m-top", "m-right", "m-bottom", "m-left"].map(id => $(id).value).join(" ")).catch(e => log(e.message, "err"));
+$("s-apply").onclick = () => exec("dabase_edge speed " + $("s-min").value + " " + $("s-max").value).catch(e => log(e.message, "err"));
+$("ramp").onchange = () => exec("dabase_edge ramp " + $("ramp").value).catch(e => log(e.message, "err"));
+$("velocity").onchange = () => exec("dabase_edge velocity " + $("velocity").value).catch(e => log(e.message, "err"));
+$("always").onchange = () => exec("dabase_edge always " + $("always").value).catch(e => log(e.message, "err"));
+
+$("acc-toggle").onclick = () => exec("dabase_accel " + (ACC.enabled ? "off" : "on")).catch(e => log(e.message, "err"));
+
+$("a-sens").oninput = () => {
+  ACC.sens = +$("a-sens").value / 100;
+  $("a-sens-v").textContent = $("a-sens").value + "%";
+  drawCurve();
+  sendDebounced("sens", "dabase_accel sens " + $("a-sens").value);
+};
+
+function bindAccel(id, key, cmd) {
+  $(id).onchange = () => {
+    ACC[key] = +$(id).value;
+    rebuildTable();
+    sendDebounced(key, "dabase_accel " + cmd + " " + $(id).value);
+  };
+}
+bindAccel("a-sync", "sync", "sync");
+bindAccel("a-mot", "mot", "motivity");
+bindAccel("a-gamma", "gamma", "gamma");
+bindAccel("a-smooth", "smooth", "smooth");
+bindAccel("a-cap", "cap", "cap");
+$("a-avg").onchange = () => sendDebounced("avg", "dabase_accel avg " + $("a-avg").value);
+$("a-sync").addEventListener("input", () => {
+  $("a-sync-mm").textContent = (($("a-sync").value * 1000) / COUNTS_PER_MM).toFixed(0);
+});
+$("a-reset").onclick = () => exec("dabase_accel reset").catch(e => log(e.message, "err"));
+
+$("sc-apply").onclick = () => {
+  const cmd = "dabase_scroll " + $("sc-x").value + " " + $("sc-y").value;
+  $("sc-mm").textContent = ((+$("sc-x").value + +$("sc-y").value) / 2 / COUNTS_PER_MM).toFixed(1);
+  exec(cmd).catch(e => log(e.message, "err"));
+};
+
+$("send").onclick = () => {
+  const cmd = $("cmd").value.trim();
+  if (!cmd) return;
+  $("cmd").value = "";
+  exec(cmd).catch(e => log(e.message, "err"));
+};
+$("cmd").onkeydown = (e) => { if (e.key === "Enter") $("send").click(); };
+
+// --------------------------------------------------------------- presets ---
+
+const PRESET_KEY = "dabase-presets";
+
+function loadPresets() {
+  try { return JSON.parse(localStorage.getItem(PRESET_KEY) || "{}"); } catch { return {}; }
+}
+
+function savePresets(p) { localStorage.setItem(PRESET_KEY, JSON.stringify(p)); }
+
+function renderPresets() {
+  const list = $("preset-list");
+  list.innerHTML = "";
+  const presets = loadPresets();
+  const names = Object.keys(presets);
+  if (!names.length) { list.innerHTML = '<span class="note">no presets yet</span>'; return; }
+  for (const name of names) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.className = "ghost";
+    b.title = "apply " + name;
+    b.onclick = async () => {
+      for (const c of presets[name]) await exec(c, true);
+      log("applied preset: " + name);
+      await poll();
+    };
+    const d = document.createElement("button");
+    d.textContent = "×";
+    d.className = "ghost";
+    d.title = "delete " + name;
+    d.onclick = () => {
+      const p = loadPresets(); delete p[name]; savePresets(p); renderPresets();
+    };
+    list.append(b, d);
+  }
+}
+
+function currentCommands() {
+  const c = [];
+  c.push("dabase_edge margin " + ["m-top", "m-right", "m-bottom", "m-left"].map(id => $(id).value).join(" "));
+  c.push("dabase_edge speed " + $("s-min").value + " " + $("s-max").value);
+  c.push("dabase_edge ramp " + $("ramp").value);
+  c.push("dabase_edge velocity " + $("velocity").value);
+  c.push("dabase_edge always " + $("always").value);
+  c.push("dabase_scroll " + $("sc-x").value + " " + $("sc-y").value);
+  c.push("dabase_accel sync " + $("a-sync").value);
+  c.push("dabase_accel motivity " + $("a-mot").value);
+  c.push("dabase_accel gamma " + $("a-gamma").value);
+  c.push("dabase_accel smooth " + $("a-smooth").value);
+  c.push("dabase_accel sens " + $("a-sens").value);
+  c.push("dabase_accel cap " + ($("a-cap").value === "0" ? "off" : $("a-cap").value));
+  c.push("dabase_accel avg " + $("a-avg").value);
+  return c;
+}
+
+$("preset-save").onclick = () => {
+  const name = ($("preset-name").value || "").trim();
+  if (!name) { log("name the preset first", "err"); return; }
+  const p = loadPresets();
+  p[name] = currentCommands();
+  savePresets(p);
+  renderPresets();
+  log("saved preset: " + name);
+};
+
+$("preset-export").onclick = () => {
+  const blob = new Blob([JSON.stringify(loadPresets(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "dabase-presets.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$("preset-import-btn").onclick = () => $("preset-import").click();
+$("preset-import").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const incoming = JSON.parse(await file.text());
+    savePresets(Object.assign(loadPresets(), incoming));
+    renderPresets();
+    log("imported presets");
+  } catch (err) { log("import failed: " + err.message, "err"); }
+};
+
+$("reapply").checked = localStorage.getItem("dabase-reapply") === "1";
+$("reapply").onchange = () => localStorage.setItem("dabase-reapply", $("reapply").checked ? "1" : "0");
+
+if (!navigator.serial) {
+  log("Web Serial is not available in this browser. Use Chrome or Edge.", "err");
+  $("connect").disabled = true;
+}
+
+renderPresets();
+rebuildTable();
+resize();
+setInterval(() => { if (connected) poll(); }, 900);
+</script>
+</body>
+</html>

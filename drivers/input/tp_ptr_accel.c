@@ -29,7 +29,7 @@
  * console web app drives them from a browser.
  */
 
-#define DT_DRV_COMPAT dabase_tp_ptr_accel
+#define DT_DRV_COMPAT dabase_tp_pointer_accel
 
 #include <math.h>
 #include <stdlib.h>
