@@ -27,11 +27,12 @@ generated from `tools/sartak-chords.json` at upstream commit `b1df468`).
   the word plus a trailing space.
 - **Shift** (bottom-row spare key 36, left of Mute) + chord emits the
   capitalized form (or the chord's custom shifted form).
-- **Dup** is either layer thumb: tap `mo 2` or `mo 1` to repeat the last
-  keystroke; hold either one to access its layer. In a Dup chord, either thumb
-  works (each Dup chord has a left and a right combo variant). ZMK only
-  repeats the last key; alternate-word cycling is not implemented in Sartak's
-  ZMK generator.
+- **Dup** in the 95 Dup chords is the **Z key (position 25)**. Z appears in no
+  other chord, so it can be a chord member without collisions; typing Z on its
+  own still types `z`. `mo 2` and `mo 1` are back to their original plain
+  momentary layer keys, so layer access is immediate again. There is no
+  standalone key-repeat key in this setup (and ZMK still has no alternate-word
+  cycling after a chord).
 - **Apostrophe** is on bottom-row spare key 45 (right of Enter), so suffix
   chords (`n't`, `'ve`, `'re`, `'s`, `'d`, `'ll`) and the pangram work.
 - **Sentence cleanup**: after a word chord, layer 8 is armed as a sticky

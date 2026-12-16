@@ -6,8 +6,10 @@ The file is vendored at tools/sartak-chords.json.
 
 Port choices for the dabase_v2 layout (default layer):
   - a..z, apostrophe, period and Bksp map to their existing default-layer keys.
-  - Dup is either mo 2 (position 40) or mo 1 (position 43); both are hold-taps
-    whose tap is &key_repeat. Every Dup chord gets a variant for each thumb.
+  - Dup maps to the Z key (position 25). Z appears in none of the 564 chords,
+    so the 95 Dup chords can use it without colliding. Z still types "z"
+    normally when pressed outside those chords; mo 1 and mo 2 stay plain
+    momentary layer keys.
   - Shift is the spare key at position 36.
   - Apostrophe is the spare key at position 45.
   - Chord macros arm the sticky "sentence" helper layer (layer 8) via
@@ -22,7 +24,6 @@ Port choices for the dabase_v2 layout (default layer):
 from __future__ import annotations
 
 import argparse
-import itertools
 import json
 import re
 import sys
@@ -66,7 +67,7 @@ KEY_POSITIONS: dict[str, tuple[int, ...]] = {
     ".": (33,),
     "Bksp": (42,),
     "'": (45,),  # spare bottom-row key, right of Enter
-    "Dup": (40, 43),  # mo 2 (left) or mo 1 (right), both hold-layer / tap-repeat
+    "Dup": (25,),  # the Z key; Z appears in no other chord
 }
 
 SHIFT_POSITION = 36  # spare bottom-row key, left of Mute
@@ -259,17 +260,9 @@ def parse_chords(source: Path) -> tuple[list[Chord], list[str]]:
 
 
 def expand_combo(combo: list[str]) -> list[tuple[str, list[int]]]:
-    """Return (suffix, sorted positions) for every Dup-thumb variant."""
-    option_lists = [KEY_POSITIONS[key] for key in combo]
-    results: list[tuple[str, list[int]]] = []
-    for choice in itertools.product(*option_lists):
-        positions = sorted(choice)
-        suffix = ""
-        if "Dup" in combo:
-            dup_pos = choice[combo.index("Dup")]
-            suffix = "_l" if dup_pos == 40 else "_r"
-        results.append((suffix, positions))
-    return results
+    """Return the single sorted physical position list for a chord."""
+    positions = sorted(KEY_POSITIONS[key][0] for key in combo)
+    return [("", positions)]
 
 
 def macro_node(
@@ -329,9 +322,10 @@ def generate(chords: list[Chord]) -> str:
  * Regenerate: python tools/gen_sartak_chords.py
  *
  * Layout hooks expected in config/dabase_v2.keymap:
+ *   - position 25: &kp Z              (Z types z normally; also the Dup key in the 95 chords)
  *   - position 36: &kp LSHFT          (Shift for capitalised chords)
- *   - position 40: &mo_dup 2 0        (hold layer 2 / tap &key_repeat)
- *   - position 43: &mo_dup 1 0        (hold layer 1 / tap &key_repeat)
+ *   - position 40: &mo 2              (left layer key, untouched)
+ *   - position 43: &mo 1              (right layer key, untouched)
  *   - position 45: &kp APOS           (apostrophe chords)
  *   - this file included after the keymap node, appending layer 8
  *   - existing combos gaming / hophopclick / resetBT(10,34) / clearBT / esc /
@@ -340,15 +334,6 @@ def generate(chords: list[Chord]) -> str:
 
 / {
     behaviors {
-        mo_dup: mo_dup {
-            compatible = "zmk,behavior-hold-tap";
-            #binding-cells = <2>;
-            flavor = "hold-preferred";
-            tapping-term-ms = <200>;
-            quick-tap-ms = <0>;
-            bindings = <&mo>, <&key_repeat>;
-        };
-
         // Sticky layer used at the end of a chord macro. It is armed only
         // until the next keypress (or the timeout), so layer 0 and the user's
         // own hold layers stay active underneath it.
