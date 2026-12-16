@@ -48,11 +48,6 @@
             key-positions = <41 42>;
         };
 
-        hamza {
-            bindings = <&kp X>;
-            key-positions = <13 22>;
-        };
-
         hophopclick {
             bindings = <&kp LG(LA(C))>;
             key-positions = <27 26>;
@@ -60,7 +55,9 @@
 
         resetBT {
             bindings = <&bt BT_CLR_ALL>;
-            key-positions = <1 5>;
+            // Moved off Q+B so the pangram chord can use it. ; + / is not a
+            // chording key combination and is unlikely to be pressed by accident.
+            key-positions = <10 34>;
         };
 
         clearBT {
@@ -107,11 +104,13 @@
         label = "dabase_v2-unified";
 
         default_layer {
+            // pos 36 = Shift (chording), pos 45 = apostrophe (chording)
+            // mo 2 / mo 1: hold = layer 2 / layer 1, tap = &key_repeat (Dup for chording)
             bindings = <
 &trans  &kp Q  &kp W       &kp F      &kp P  &kp B      /**/    &lt 6 J             &kp L  &kp U      &kp Y        &kp SEMI  &trans
 &trans  &kp A  &kp S       &kp R      &kp T  &kp G      /**/    &kp M               &kp N  &kp E      &kp I        &kp O     &trans
 &trans  &kp Z  &kp X       &kp C      &kp D  &kp V      /**/    &lt 7 K             &kp H  &kp COMMA  &kp PERIOD   &kp SLASH &trans
-&trans  &trans &kp C_MUTE  &lt 3 TAB  &mo 2  &kp SPACE  /**/    &kp LC(BACKSPACE)   &mo 1  &kp ENTER  &trans       &trans    &trans
+&kp LSHFT &trans &kp C_MUTE  &lt 3 TAB  &mo_dup 2 0  &kp SPACE  /**/    &kp LC(BACKSPACE)   &mo_dup 1 0  &kp ENTER  &kp APOS       &trans    &trans
             >;
 
             sensor-bindings =
@@ -196,3 +195,7 @@
         };
     };
 };
+
+// Generated word chording: behaviors, macros, combos and the auto-armed
+// sentence helper layer (layer 8). Regenerate with tools/gen_sartak_chords.py.
+#include "chords.dtsi"
