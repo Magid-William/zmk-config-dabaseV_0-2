@@ -13,6 +13,9 @@ Port choices for the dabase_v2 layout (default layer):
   - Chord macros arm the sticky "sentence" helper layer (layer 8) via
     &chord_sl 8. That helper only overrides comma/period/apostrophe so it can
     clean up the chord's trailing space without shadowing existing layers.
+  - Chord macros reuse the shared &chord_end tail and wrap capitalised words
+    around the base macro with sticky Shift; this keeps ZMK's macro .data
+    footprint low enough for the Studio dongle build to fit in RAM.
   - Only the 564 documented (non-quiet, non-builtin) chords are generated.
 """
 
@@ -215,9 +218,11 @@ def parse_chords(source: Path) -> tuple[list[Chord], list[str]]:
         folded_base = ascii_fold(base_src)
         folded_shift = ascii_fold(shift_src) if shift_src is not None else None
         if folded_base != base_src:
-            warnings.append(f"{combo}: folded output {base_src!r} -> {folded_base!r}")
+            warnings.append(f"{combo}: folded output {base_src!a} -> {folded_base!r}")
         if shift_src is not None and folded_shift != shift_src:
-            warnings.append(f"{combo}: folded shifted output {shift_src!r} -> {folded_shift!r}")
+            warnings.append(
+                f"{combo}: folded shifted output {shift_src!a} -> {folded_shift!r}"
+            )
 
         exact = bool(item.get("exact", False))
         skip_sentence = bool(item.get("skipSentence", False))

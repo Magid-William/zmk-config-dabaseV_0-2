@@ -18,6 +18,47 @@ finger arrived with, so a slow drift crawls and a flick flies.
 
 ---
 
+## Word chording
+
+Sartak-style word chording is enabled on the dongle (`config/chords.dtsi`,
+generated from `tools/sartak-chords.json` at upstream commit `b1df468`).
+
+- **564 chords**: press all keys of a combo within 60 ms. A word chord emits
+  the word plus a trailing space.
+- **Shift** (bottom-row spare key 36, left of Mute) + chord emits the
+  capitalized form (or the chord's custom shifted form).
+- **Dup** is either layer thumb: tap `mo 2` or `mo 1` to repeat the last
+  keystroke; hold either one to access its layer. In a Dup chord, either thumb
+  works (each Dup chord has a left and a right combo variant). ZMK only
+  repeats the last key; alternate-word cycling is not implemented in Sartak's
+  ZMK generator.
+- **Apostrophe** is on bottom-row spare key 45 (right of Enter), so suffix
+  chords (`n't`, `'ve`, `'re`, `'s`, `'d`, `'ll`) and the pangram work.
+- **Sentence cleanup**: after a word chord, layer 8 is armed as a sticky
+  helper layer. `.` removes the trailing space, inserts `. ` and arms sticky
+  Shift for the next word; `,` removes the space and inserts `, `;
+  apostrophe removes the space. Everything else on layer 8 is transparent.
+  Existing layers 0-7 are unchanged.
+- Word chords are active on layer 0 and the helper layer 8 only, so they do
+  not fire while you hold symbol, arrows, mouse, gaming, scroll or volume
+  layers.
+- The old `q + b` resetBT combo moved to `; + /` (`10 34`). The `a + o` hamza
+  combo was removed. All other existing combos are unchanged.
+- All 564 documented chords are present. `Pokemon` uses ASCII when shifted
+  (`Pokemon`, not `Pokémon`), because ZMK has no portable `é` keycode.
+
+Regenerate with:
+
+```
+python tools/gen_sartak_chords.py
+```
+
+The keymap only appends `#include "chords.dtsi"` and the dongle config raises
+the behavior queue size. The dongle is still the only firmware you need to
+flash; the Studio dongle build also fits in RAM (93% used).
+
+---
+
 ## The pad
 
 40 x 35 mm, 2048 x 1792 counts, about 51 counts per millimetre.
