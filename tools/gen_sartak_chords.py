@@ -18,7 +18,8 @@ Port choices for the dabase_v2 layout (default layer):
   - Chord macros reuse the shared &chord_end tail and wrap capitalised words
     around the base macro with sticky Shift; this keeps ZMK's macro .data
     footprint low enough for the Studio dongle build to fit in RAM.
-  - Only the 564 documented (non-quiet, non-builtin) chords are generated.
+  - Only the 564 documented (non-quiet, non-builtin) chords are generated,
+    plus one custom chord: E + Dup -> em dash (Windows Alt+0151).
 """
 
 from __future__ import annotations
@@ -124,6 +125,7 @@ class Chord:
     skip_sentence: bool
     base_output: str
     shift_output: str | None
+    custom: str | None = None
 
     @property
     def base_macro(self) -> str:
@@ -258,6 +260,21 @@ def parse_chords(source: Path) -> tuple[list[Chord], list[str]]:
         if chord.shift_output is not None:
             press_tokens(chord.shift_output, chord.exact)
         chords.append(chord)
+
+    # Custom chord: E + Dup (E + /Z or E + Z) -> em dash, via Windows Alt+0151.
+    chords.append(
+        Chord(
+            slug="em_dash",
+            combo=["e", "Dup"],
+            base_text="—",
+            shift_text=None,
+            exact=False,
+            skip_sentence=False,
+            base_output="—",
+            shift_output=None,
+            custom="alt_em_dash",
+        )
+    )
 
     return chords, warnings
 
@@ -417,22 +434,39 @@ def generate(chords: list[Chord]) -> str:
 
     for chord in chords:
         base_sentence_layer = None if chord.skip_sentence else SENTENCE_LAYER
-        base_tokens = press_tokens(chord.base_output, chord.exact)
-        share_base_tail = base_sentence_layer is not None and not chord.exact
-        out.append(
-            macro_node(
-                chord.base_macro,
-                base_tokens,
-                base_sentence_layer,
-                share_sentence_tail=share_base_tail,
+        if chord.custom == "alt_em_dash":
+            # Windows Alt code for U+2014 (em dash): hold Alt, tap 0151 on the
+            # numeric keypad, release Alt; then the normal space+helper tail.
+            out.append(
+                f"        {chord.base_macro}: {chord.base_macro} {{\n"
+                f'            compatible = "zmk,behavior-macro";\n'
+                f"            #binding-cells = <0>;\n"
+                f"            wait-ms = <40>;\n"
+                f"            tap-ms = <40>;\n"
+                f"            bindings = <&macro_press &kp LALT &macro_tap "
+                f"&kp KP_N0 &kp KP_N1 &kp KP_N5 &kp KP_N1 "
+                f"&macro_release &kp LALT &macro_tap &chord_end>;\n"
+                f"        }};\n"
             )
-        )
-        max_macro_bindings = max(
-            max_macro_bindings,
-            len(base_tokens)
-            + (1 if base_sentence_layer is not None else 0)
-            - (1 if share_base_tail else 0),
-        )
+            max_macro_bindings = max(max_macro_bindings, 16)
+            base_tokens = []
+        else:
+            base_tokens = press_tokens(chord.base_output, chord.exact)
+            share_base_tail = base_sentence_layer is not None and not chord.exact
+            out.append(
+                macro_node(
+                    chord.base_macro,
+                    base_tokens,
+                    base_sentence_layer,
+                    share_sentence_tail=share_base_tail,
+                )
+            )
+            max_macro_bindings = max(
+                max_macro_bindings,
+                len(base_tokens)
+                + (1 if base_sentence_layer is not None else 0)
+                - (1 if share_base_tail else 0),
+            )
 
         shift_tokens = None
         if chord.shift_output is not None:

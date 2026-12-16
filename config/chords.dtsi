@@ -7856,6 +7856,13 @@
             wait-ms = <1>;
             bindings = <&kp LS(F) &kp I &kp N &kp A &kp L &kp SPC &kp LS(F) &kp A &kp N &kp T &kp A &kp S &kp Y &chord_end>;
         };
+        ch_em_dash: ch_em_dash {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            wait-ms = <40>;
+            tap-ms = <40>;
+            bindings = <&macro_press &kp LALT &macro_tap &kp KP_N0 &kp KP_N1 &kp KP_N5 &kp KP_N1 &macro_release &kp LALT &macro_tap &chord_end>;
+        };
     };
 
     combos {
@@ -15626,6 +15633,18 @@
         cs_final_fantasy_slash {
             bindings = <&ch_s_final_fantasy>;
             key-positions = <3 19 21 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_em_dash_z {
+            bindings = <&ch_em_dash>;
+            key-positions = <20 25>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_em_dash_slash {
+            bindings = <&ch_em_dash>;
+            key-positions = <20 34>;
             layers = <0 8>;
             timeout-ms = <60>;
         };

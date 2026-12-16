@@ -25,12 +25,13 @@ generated from `tools/sartak-chords.json` at upstream commit `b1df468`).
 The full per-chord cheat sheet is generated at
 [`docs/chords.md`](docs/chords.md).
 
-- **564 chords**: press all keys of a combo within 60 ms. A word chord emits
-  the word plus a trailing space.
+- **564 documented chords** plus a custom em-dash chord: press all keys of a
+  combo within 60 ms. A chord emits its output plus a trailing space unless
+  marked otherwise.
 - **Shift** (bottom-row spare key 36, left of Mute) + chord emits the
   capitalized form (or the chord's custom shifted form).
-- **Dup** in the 95 Dup chords is the **Z key (position 25)** or the **`/` key
-  (position 34)** — use either. Neither appears in any other chord. Outside
+- **Dup** in the 95 sartak Dup chords (and the custom em-dash chord) is the
+  **Z key (position 25)** or the **`/` key (position 34)** — use either. Neither appears in any other chord. Outside
   those chords Z still types `z` and `/` still types `/`; `; + /` resetBT still
   works because no Dup chord uses `;`. `mo 2` and `mo 1` are back to their
   original plain momentary layer keys, so layer access is immediate again.
@@ -38,6 +39,9 @@ The full per-chord cheat sheet is generated at
   alternate-word cycling after a chord).
 - **Apostrophe** is on bottom-row spare key 45 (right of Enter), so suffix
   chords (`n't`, `'ve`, `'re`, `'s`, `'d`, `'ll`) and the pangram work.
+- **Em dash**: `E + /Z` (or `E + Z`) emits `— ` using the Windows numeric-keypad
+  Alt code Alt+0151 (**NumLock must be on**). It ends with a trailing space and
+  arms the sentence helper like a word chord.
 - **Sentence cleanup**: after a word chord, layer 8 is armed as a sticky
   helper layer. `.` removes the trailing space, inserts `. ` and arms sticky
   Shift for the next word; `,` removes the space and inserts `, `;
@@ -48,8 +52,9 @@ The full per-chord cheat sheet is generated at
   layers.
 - The old `q + b` resetBT combo moved to `; + /` (`10 34`). The `a + o` hamza
   combo was removed. All other existing combos are unchanged.
-- All 564 documented chords are present. `Pokemon` uses ASCII when shifted
-  (`Pokemon`, not `Pokémon`), because ZMK has no portable `é` keycode.
+- All 564 documented chords are present plus the custom em-dash chord (565
+  total). `Pokemon` uses ASCII when shifted (`Pokemon`, not `Pokémon`), because
+  ZMK has no portable `é` keycode.
 
 Regenerate with:
 
