@@ -29,12 +29,13 @@ The full per-chord cheat sheet is generated at
   the word plus a trailing space.
 - **Shift** (bottom-row spare key 36, left of Mute) + chord emits the
   capitalized form (or the chord's custom shifted form).
-- **Dup** in the 95 Dup chords is the **Z key (position 25)**. Z appears in no
-  other chord, so it can be a chord member without collisions; typing Z on its
-  own still types `z`. `mo 2` and `mo 1` are back to their original plain
-  momentary layer keys, so layer access is immediate again. There is no
-  standalone key-repeat key in this setup (and ZMK still has no alternate-word
-  cycling after a chord).
+- **Dup** in the 95 Dup chords is the **Z key (position 25)** or the **`/` key
+  (position 34)** — use either. Neither appears in any other chord. Outside
+  those chords Z still types `z` and `/` still types `/`; `; + /` resetBT still
+  works because no Dup chord uses `;`. `mo 2` and `mo 1` are back to their
+  original plain momentary layer keys, so layer access is immediate again.
+  There is no standalone key-repeat key in this setup (and ZMK still has no
+  alternate-word cycling after a chord).
 - **Apostrophe** is on bottom-row spare key 45 (right of Enter), so suffix
   chords (`n't`, `'ve`, `'re`, `'s`, `'d`, `'ll`) and the pangram work.
 - **Sentence cleanup**: after a word chord, layer 8 is armed as a sticky

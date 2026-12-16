@@ -6,7 +6,8 @@
  * Regenerate: python tools/gen_sartak_chords.py
  *
  * Layout hooks expected in config/dabase_v2.keymap:
- *   - position 25: &kp Z              (Z types z normally; also the Dup key in the 95 chords)
+ *   - position 25: &kp Z              (types z; Dup in the 95 chords)
+ *   - position 34: &kp SLASH          (types /; alternate Dup in those chords)
  *   - position 36: &kp LSHFT          (Shift for capitalised chords)
  *   - position 40: &mo 2              (left layer key, untouched)
  *   - position 43: &mo 1              (right layer key, untouched)
@@ -7882,21 +7883,39 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_s {
+        c_s_z {
             bindings = <&ch_s>;
             key-positions = <14 25 45>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_d {
+        c_s_slash {
+            bindings = <&ch_s>;
+            key-positions = <14 34 45>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_d_z {
             bindings = <&ch_d>;
             key-positions = <25 28 45>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_ll {
+        c_d_slash {
+            bindings = <&ch_d>;
+            key-positions = <28 34 45>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_ll_z {
             bindings = <&ch_ll>;
             key-positions = <7 25 45>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_ll_slash {
+            bindings = <&ch_ll>;
+            key-positions = <7 34 45>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -7912,27 +7931,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_be {
+        c_be_z {
             bindings = <&ch_be>;
             key-positions = <5 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_be {
+        cs_be_z {
             bindings = <&ch_s_be>;
             key-positions = <5 20 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_of {
+        c_be_slash {
+            bindings = <&ch_be>;
+            key-positions = <5 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_be_slash {
+            bindings = <&ch_s_be>;
+            key-positions = <5 20 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_of_z {
             bindings = <&ch_of>;
             key-positions = <3 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_of {
+        cs_of_z {
             bindings = <&ch_s_of>;
             key-positions = <3 22 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_of_slash {
+            bindings = <&ch_of>;
+            key-positions = <3 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_of_slash {
+            bindings = <&ch_s_of>;
+            key-positions = <3 22 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -7948,15 +7991,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_a {
+        c_a_z {
             bindings = <&ch_a>;
             key-positions = <13 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_a {
+        cs_a_z {
             bindings = <&ch_s_a>;
             key-positions = <13 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_a_slash {
+            bindings = <&ch_a>;
+            key-positions = <13 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_a_slash {
+            bindings = <&ch_s_a>;
+            key-positions = <13 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -7966,39 +8021,75 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_to {
+        c_to_z {
             bindings = <&ch_to>;
             key-positions = <16 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_to {
+        cs_to_z {
             bindings = <&ch_s_to>;
             key-positions = <16 22 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_in {
+        c_to_slash {
+            bindings = <&ch_to>;
+            key-positions = <16 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_to_slash {
+            bindings = <&ch_s_to>;
+            key-positions = <16 22 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_in_z {
             bindings = <&ch_in>;
             key-positions = <19 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_in {
+        cs_in_z {
             bindings = <&ch_s_in>;
             key-positions = <19 21 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_he {
+        c_in_slash {
+            bindings = <&ch_in>;
+            key-positions = <19 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_in_slash {
+            bindings = <&ch_s_in>;
+            key-positions = <19 21 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_he_z {
             bindings = <&ch_he>;
             key-positions = <20 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_he {
+        cs_he_z {
             bindings = <&ch_s_he>;
             key-positions = <20 25 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_he_slash {
+            bindings = <&ch_he>;
+            key-positions = <20 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_he_slash {
+            bindings = <&ch_s_he>;
+            key-positions = <20 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8014,15 +8105,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_it {
+        c_it_z {
             bindings = <&ch_it>;
             key-positions = <16 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_it {
+        cs_it_z {
             bindings = <&ch_s_it>;
             key-positions = <16 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_it_slash {
+            bindings = <&ch_it>;
+            key-positions = <16 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_it_slash {
+            bindings = <&ch_s_it>;
+            key-positions = <16 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8050,21 +8153,39 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_they {
+        c_they_z {
             bindings = <&ch_they>;
             key-positions = <9 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_they {
+        cs_they_z {
             bindings = <&ch_s_they>;
             key-positions = <9 25 31 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_i {
+        c_they_slash {
+            bindings = <&ch_they>;
+            key-positions = <9 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_they_slash {
+            bindings = <&ch_s_they>;
+            key-positions = <9 31 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_i_z {
             bindings = <&ch_i>;
             key-positions = <21 25>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_i_slash {
+            bindings = <&ch_i>;
+            key-positions = <21 34>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8080,15 +8201,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_as {
+        c_as_z {
             bindings = <&ch_as>;
             key-positions = <13 14 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_as {
+        cs_as_z {
             bindings = <&ch_s_as>;
             key-positions = <13 14 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_as_slash {
+            bindings = <&ch_as>;
+            key-positions = <13 14 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_as_slash {
+            bindings = <&ch_s_as>;
+            key-positions = <13 14 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8104,15 +8237,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_on {
+        c_on_z {
             bindings = <&ch_on>;
             key-positions = <19 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_on {
+        cs_on_z {
             bindings = <&ch_s_on>;
             key-positions = <19 22 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_on_slash {
+            bindings = <&ch_on>;
+            key-positions = <19 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_on_slash {
+            bindings = <&ch_s_on>;
+            key-positions = <19 22 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8128,27 +8273,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_at {
+        c_at_z {
             bindings = <&ch_at>;
             key-positions = <13 16 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_at {
+        cs_at_z {
             bindings = <&ch_s_at>;
             key-positions = <13 16 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_by {
+        c_at_slash {
+            bindings = <&ch_at>;
+            key-positions = <13 16 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_at_slash {
+            bindings = <&ch_s_at>;
+            key-positions = <13 16 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_by_z {
             bindings = <&ch_by>;
             key-positions = <5 9 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_by {
+        cs_by_z {
             bindings = <&ch_s_by>;
             key-positions = <5 9 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_by_slash {
+            bindings = <&ch_by>;
+            key-positions = <5 9 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_by_slash {
+            bindings = <&ch_s_by>;
+            key-positions = <5 9 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8164,15 +8333,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_we {
+        c_we_z {
             bindings = <&ch_we>;
             key-positions = <2 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_we {
+        cs_we_z {
             bindings = <&ch_s_we>;
             key-positions = <2 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_we_slash {
+            bindings = <&ch_we>;
+            key-positions = <2 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_we_slash {
+            bindings = <&ch_s_we>;
+            key-positions = <2 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8188,15 +8369,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_do {
+        c_do_z {
             bindings = <&ch_do>;
             key-positions = <22 25 28>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_do {
+        cs_do_z {
             bindings = <&ch_s_do>;
             key-positions = <22 25 28 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_do_slash {
+            bindings = <&ch_do>;
+            key-positions = <22 28 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_do_slash {
+            bindings = <&ch_s_do>;
+            key-positions = <22 28 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8212,27 +8405,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_from {
+        c_from_z {
             bindings = <&ch_from>;
             key-positions = <18 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_from {
+        cs_from_z {
             bindings = <&ch_s_from>;
             key-positions = <18 22 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_or {
+        c_from_slash {
+            bindings = <&ch_from>;
+            key-positions = <18 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_from_slash {
+            bindings = <&ch_s_from>;
+            key-positions = <18 22 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_or_z {
             bindings = <&ch_or>;
             key-positions = <15 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_or {
+        cs_or_z {
             bindings = <&ch_s_or>;
             key-positions = <15 22 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_or_slash {
+            bindings = <&ch_or>;
+            key-positions = <15 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_or_slash {
+            bindings = <&ch_s_or>;
+            key-positions = <15 22 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8272,15 +8489,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_all {
+        c_all_z {
             bindings = <&ch_all>;
             key-positions = <7 13 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_all {
+        cs_all_z {
             bindings = <&ch_s_all>;
             key-positions = <7 13 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_all_slash {
+            bindings = <&ch_all>;
+            key-positions = <7 13 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_all_slash {
+            bindings = <&ch_s_all>;
+            key-positions = <7 13 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8380,27 +8609,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_if {
+        c_if_z {
             bindings = <&ch_if>;
             key-positions = <3 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_if {
+        cs_if_z {
             bindings = <&ch_s_if>;
             key-positions = <3 21 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_no {
+        c_if_slash {
+            bindings = <&ch_if>;
+            key-positions = <3 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_if_slash {
+            bindings = <&ch_s_if>;
+            key-positions = <3 21 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_no_z {
             bindings = <&ch_no>;
             key-positions = <19 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_no {
+        cs_no_z {
             bindings = <&ch_s_no>;
             key-positions = <19 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_no_slash {
+            bindings = <&ch_no>;
+            key-positions = <19 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_no_slash {
+            bindings = <&ch_s_no>;
+            key-positions = <19 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8440,27 +8693,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_so {
+        c_so_z {
             bindings = <&ch_so>;
             key-positions = <14 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_so {
+        cs_so_z {
             bindings = <&ch_s_so>;
             key-positions = <14 22 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_what {
+        c_so_slash {
+            bindings = <&ch_so>;
+            key-positions = <14 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_so_slash {
+            bindings = <&ch_s_so>;
+            key-positions = <14 22 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_what_z {
             bindings = <&ch_what>;
             key-positions = <13 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_what {
+        cs_what_z {
             bindings = <&ch_s_what>;
             key-positions = <13 25 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_what_slash {
+            bindings = <&ch_what>;
+            key-positions = <13 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_what_slash {
+            bindings = <&ch_s_what>;
+            key-positions = <13 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8476,39 +8753,75 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_up {
+        c_up_z {
             bindings = <&ch_up>;
             key-positions = <4 8 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_up {
+        cs_up_z {
             bindings = <&ch_s_up>;
             key-positions = <4 8 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_go {
+        c_up_slash {
+            bindings = <&ch_up>;
+            key-positions = <4 8 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_up_slash {
+            bindings = <&ch_s_up>;
+            key-positions = <4 8 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_go_z {
             bindings = <&ch_go>;
             key-positions = <17 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_go {
+        cs_go_z {
             bindings = <&ch_s_go>;
             key-positions = <17 22 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_about {
+        c_go_slash {
+            bindings = <&ch_go>;
+            key-positions = <17 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_go_slash {
+            bindings = <&ch_s_go>;
+            key-positions = <17 22 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_about_z {
             bindings = <&ch_about>;
             key-positions = <8 16 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_about {
+        cs_about_z {
             bindings = <&ch_s_about>;
             key-positions = <8 16 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_about_slash {
+            bindings = <&ch_about>;
+            key-positions = <8 16 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_about_slash {
+            bindings = <&ch_s_about>;
+            key-positions = <8 16 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8524,15 +8837,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_into {
+        c_into_z {
             bindings = <&ch_into>;
             key-positions = <8 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_into {
+        cs_into_z {
             bindings = <&ch_s_into>;
             key-positions = <8 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_into_slash {
+            bindings = <&ch_into>;
+            key-positions = <8 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_into_slash {
+            bindings = <&ch_s_into>;
+            key-positions = <8 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8656,15 +8981,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_see {
+        c_see_z {
             bindings = <&ch_see>;
             key-positions = <14 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_see {
+        cs_see_z {
             bindings = <&ch_s_see>;
             key-positions = <14 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_see_slash {
+            bindings = <&ch_see>;
+            key-positions = <14 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_see_slash {
+            bindings = <&ch_s_see>;
+            key-positions = <14 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8692,15 +9029,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_like {
+        c_like_z {
             bindings = <&ch_like>;
             key-positions = <20 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_like {
+        cs_like_z {
             bindings = <&ch_s_like>;
             key-positions = <20 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_like_slash {
+            bindings = <&ch_like>;
+            key-positions = <20 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_like_slash {
+            bindings = <&ch_s_like>;
+            key-positions = <20 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8788,15 +9137,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_give {
+        c_give_z {
             bindings = <&ch_give>;
             key-positions = <17 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_give {
+        cs_give_z {
             bindings = <&ch_s_give>;
             key-positions = <17 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_give_slash {
+            bindings = <&ch_give>;
+            key-positions = <17 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_give_slash {
+            bindings = <&ch_s_give>;
+            key-positions = <17 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -8848,27 +9209,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_find {
+        c_find_z {
             bindings = <&ch_find>;
             key-positions = <3 19 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_find {
+        cs_find_z {
             bindings = <&ch_s_find>;
             key-positions = <3 19 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_day {
+        c_find_slash {
+            bindings = <&ch_find>;
+            key-positions = <3 19 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_find_slash {
+            bindings = <&ch_s_find>;
+            key-positions = <3 19 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_day_z {
             bindings = <&ch_day>;
             key-positions = <9 13 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_day {
+        cs_day_z {
             bindings = <&ch_s_day>;
             key-positions = <9 13 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_day_slash {
+            bindings = <&ch_day>;
+            key-positions = <9 13 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_day_slash {
+            bindings = <&ch_s_day>;
+            key-positions = <9 13 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9004,15 +9389,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_where {
+        c_where_z {
             bindings = <&ch_where>;
             key-positions = <15 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_where {
+        cs_where_z {
             bindings = <&ch_s_where>;
             key-positions = <15 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_where_slash {
+            bindings = <&ch_where>;
+            key-positions = <15 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_where_slash {
+            bindings = <&ch_s_where>;
+            key-positions = <15 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9064,27 +9461,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_down {
+        c_down_z {
             bindings = <&ch_down>;
             key-positions = <19 25 28>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_down {
+        cs_down_z {
             bindings = <&ch_s_down>;
             key-positions = <19 25 28 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_own {
+        c_down_slash {
+            bindings = <&ch_down>;
+            key-positions = <19 28 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_down_slash {
+            bindings = <&ch_s_down>;
+            key-positions = <19 28 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_own_z {
             bindings = <&ch_own>;
             key-positions = <2 19 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_own {
+        cs_own_z {
             bindings = <&ch_s_own>;
             key-positions = <2 19 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_own_slash {
+            bindings = <&ch_own>;
+            key-positions = <2 19 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_own_slash {
+            bindings = <&ch_s_own>;
+            key-positions = <2 19 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9172,15 +9593,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_how {
+        c_how_z {
             bindings = <&ch_how>;
             key-positions = <19 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_how {
+        cs_how_z {
             bindings = <&ch_s_how>;
             key-positions = <19 25 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_how_slash {
+            bindings = <&ch_how>;
+            key-positions = <19 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_how_slash {
+            bindings = <&ch_s_how>;
+            key-positions = <19 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9292,15 +9725,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_old {
+        c_old_z {
             bindings = <&ch_old>;
             key-positions = <7 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_old {
+        cs_old_z {
             bindings = <&ch_s_old>;
             key-positions = <7 22 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_old_slash {
+            bindings = <&ch_old>;
+            key-positions = <7 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_old_slash {
+            bindings = <&ch_s_old>;
+            key-positions = <7 22 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9352,27 +9797,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_here {
+        c_here_z {
             bindings = <&ch_here>;
             key-positions = <15 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_here {
+        cs_here_z {
             bindings = <&ch_s_here>;
             key-positions = <15 25 31 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_show {
+        c_here_slash {
+            bindings = <&ch_here>;
+            key-positions = <15 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_here_slash {
+            bindings = <&ch_s_here>;
+            key-positions = <15 31 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_show_z {
             bindings = <&ch_show>;
             key-positions = <14 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_show {
+        cs_show_z {
             bindings = <&ch_s_show>;
             key-positions = <14 25 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_show_slash {
+            bindings = <&ch_show>;
+            key-positions = <14 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_show_slash {
+            bindings = <&ch_s_show>;
+            key-positions = <14 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9388,15 +9857,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_both {
+        c_both_z {
             bindings = <&ch_both>;
             key-positions = <16 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_both {
+        cs_both_z {
             bindings = <&ch_s_both>;
             key-positions = <16 25 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_both_slash {
+            bindings = <&ch_both>;
+            key-positions = <16 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_both_slash {
+            bindings = <&ch_s_both>;
+            key-positions = <16 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9424,27 +9905,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_mean {
+        c_mean_z {
             bindings = <&ch_mean>;
             key-positions = <18 19 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_mean {
+        cs_mean_z {
             bindings = <&ch_s_mean>;
             key-positions = <18 19 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_call {
+        c_mean_slash {
+            bindings = <&ch_mean>;
+            key-positions = <18 19 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_mean_slash {
+            bindings = <&ch_s_mean>;
+            key-positions = <18 19 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_call_z {
             bindings = <&ch_call>;
             key-positions = <13 25 27>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_call {
+        cs_call_z {
             bindings = <&ch_s_call>;
             key-positions = <13 25 27 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_call_slash {
+            bindings = <&ch_call>;
+            key-positions = <13 27 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_call_slash {
+            bindings = <&ch_s_call>;
+            key-positions = <13 27 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9700,15 +10205,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_form {
+        c_form_z {
             bindings = <&ch_form>;
             key-positions = <3 15 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_form {
+        cs_form_z {
             bindings = <&ch_s_form>;
             key-positions = <3 15 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_form_slash {
+            bindings = <&ch_form>;
+            key-positions = <3 15 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_form_slash {
+            bindings = <&ch_s_form>;
+            key-positions = <3 15 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9808,15 +10325,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_home {
+        c_home_z {
             bindings = <&ch_home>;
             key-positions = <20 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_home {
+        cs_home_z {
             bindings = <&ch_s_home>;
             key-positions = <20 22 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_home_slash {
+            bindings = <&ch_home>;
+            key-positions = <20 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_home_slash {
+            bindings = <&ch_s_home>;
+            key-positions = <20 22 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -9952,15 +10481,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_hold {
+        c_hold_z {
             bindings = <&ch_hold>;
             key-positions = <25 28 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_hold {
+        cs_hold_z {
             bindings = <&ch_s_hold>;
             key-positions = <25 28 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_hold_slash {
+            bindings = <&ch_hold>;
+            key-positions = <28 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_hold_slash {
+            bindings = <&ch_s_hold>;
+            key-positions = <28 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10024,15 +10565,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_word {
+        c_word_z {
             bindings = <&ch_word>;
             key-positions = <15 25 28>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_word {
+        cs_word_z {
             bindings = <&ch_s_word>;
             key-positions = <15 25 28 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_word_slash {
+            bindings = <&ch_word>;
+            key-positions = <15 28 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_word_slash {
+            bindings = <&ch_s_word>;
+            key-positions = <15 28 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10120,15 +10673,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_eye {
+        c_eye_z {
             bindings = <&ch_eye>;
             key-positions = <9 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_eye {
+        cs_eye_z {
             bindings = <&ch_s_eye>;
             key-positions = <9 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_eye_slash {
+            bindings = <&ch_eye>;
+            key-positions = <9 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_eye_slash {
+            bindings = <&ch_s_eye>;
+            key-positions = <9 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10156,15 +10721,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_keep {
+        c_keep_z {
             bindings = <&ch_keep>;
             key-positions = <4 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_keep {
+        cs_keep_z {
             bindings = <&ch_s_keep>;
             key-positions = <4 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_keep_slash {
+            bindings = <&ch_keep>;
+            key-positions = <4 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_keep_slash {
+            bindings = <&ch_s_keep>;
+            key-positions = <4 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10324,27 +10901,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_an {
+        c_an_z {
             bindings = <&ch_an>;
             key-positions = <13 19 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_an {
+        cs_an_z {
             bindings = <&ch_s_an>;
             key-positions = <13 19 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_my {
+        c_an_slash {
+            bindings = <&ch_an>;
+            key-positions = <13 19 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_an_slash {
+            bindings = <&ch_s_an>;
+            key-positions = <13 19 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_my_z {
             bindings = <&ch_my>;
             key-positions = <9 18 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_my {
+        cs_my_z {
             bindings = <&ch_s_my>;
             key-positions = <9 18 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_my_slash {
+            bindings = <&ch_my>;
+            key-positions = <9 18 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_my_slash {
+            bindings = <&ch_s_my>;
+            key-positions = <9 18 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10360,15 +10961,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_me {
+        c_me_z {
             bindings = <&ch_me>;
             key-positions = <18 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_me {
+        cs_me_z {
             bindings = <&ch_s_me>;
             key-positions = <18 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_me_slash {
+            bindings = <&ch_me>;
+            key-positions = <18 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_me_slash {
+            bindings = <&ch_s_me>;
+            key-positions = <18 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10444,27 +11057,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_us {
+        c_us_z {
             bindings = <&ch_us>;
             key-positions = <8 14 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_us {
+        cs_us_z {
             bindings = <&ch_s_us>;
             key-positions = <8 14 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_is {
+        c_us_slash {
+            bindings = <&ch_us>;
+            key-positions = <8 14 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_us_slash {
+            bindings = <&ch_s_us>;
+            key-positions = <8 14 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_is_z {
             bindings = <&ch_is>;
             key-positions = <14 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_is {
+        cs_is_z {
             bindings = <&ch_s_is>;
             key-positions = <14 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_is_slash {
+            bindings = <&ch_is>;
+            key-positions = <14 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_is_slash {
+            bindings = <&ch_s_is>;
+            key-positions = <14 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10540,15 +11177,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_did {
+        c_did_z {
             bindings = <&ch_did>;
             key-positions = <21 25 28>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_did {
+        cs_did_z {
             bindings = <&ch_s_did>;
             key-positions = <21 25 28 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_did_slash {
+            bindings = <&ch_did>;
+            key-positions = <21 28 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_did_slash {
+            bindings = <&ch_s_did>;
+            key-positions = <21 28 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10588,15 +11237,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_been {
+        c_been_z {
             bindings = <&ch_been>;
             key-positions = <5 19 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_been {
+        cs_been_z {
             bindings = <&ch_s_been>;
             key-positions = <5 19 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_been_slash {
+            bindings = <&ch_been>;
+            key-positions = <5 19 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_been_slash {
+            bindings = <&ch_s_been>;
+            key-positions = <5 19 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10744,15 +11405,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_three {
+        c_three_z {
             bindings = <&ch_three>;
             key-positions = <16 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_three {
+        cs_three_z {
             bindings = <&ch_s_three>;
             key-positions = <16 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_three_slash {
+            bindings = <&ch_three>;
+            key-positions = <16 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_three_slash {
+            bindings = <&ch_s_three>;
+            key-positions = <16 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10780,15 +11453,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_read {
+        c_read_z {
             bindings = <&ch_read>;
             key-positions = <13 15 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_read {
+        cs_read_z {
             bindings = <&ch_s_read>;
             key-positions = <13 15 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_read_slash {
+            bindings = <&ch_read>;
+            key-positions = <13 15 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_read_slash {
+            bindings = <&ch_s_read>;
+            key-positions = <13 15 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10816,15 +11501,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_add {
+        c_add_z {
             bindings = <&ch_add>;
             key-positions = <13 25 28>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_add {
+        cs_add_z {
             bindings = <&ch_s_add>;
             key-positions = <13 25 28 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_add_slash {
+            bindings = <&ch_add>;
+            key-positions = <13 28 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_add_slash {
+            bindings = <&ch_s_add>;
+            key-positions = <13 28 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -10972,15 +11669,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_near {
+        c_near_z {
             bindings = <&ch_near>;
             key-positions = <15 19 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_near {
+        cs_near_z {
             bindings = <&ch_s_near>;
             key-positions = <15 19 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_near_slash {
+            bindings = <&ch_near>;
+            key-positions = <15 19 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_near_slash {
+            bindings = <&ch_s_near>;
+            key-positions = <15 19 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11176,15 +11885,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_let {
+        c_let_z {
             bindings = <&ch_let>;
             key-positions = <7 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_let {
+        cs_let_z {
             bindings = <&ch_s_let>;
             key-positions = <7 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_let_slash {
+            bindings = <&ch_let>;
+            key-positions = <7 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_let_slash {
+            bindings = <&ch_s_let>;
+            key-positions = <7 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11212,15 +11933,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_tree {
+        c_tree_z {
             bindings = <&ch_tree>;
             key-positions = <15 16 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_tree {
+        cs_tree_z {
             bindings = <&ch_s_tree>;
             key-positions = <15 16 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_tree_slash {
+            bindings = <&ch_tree>;
+            key-positions = <15 16 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_tree_slash {
+            bindings = <&ch_s_tree>;
+            key-positions = <15 16 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11236,15 +11969,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_farm {
+        c_farm_z {
             bindings = <&ch_farm>;
             key-positions = <15 18 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_farm {
+        cs_farm_z {
             bindings = <&ch_s_farm>;
             key-positions = <15 18 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_farm_slash {
+            bindings = <&ch_farm>;
+            key-positions = <15 18 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_farm_slash {
+            bindings = <&ch_s_farm>;
+            key-positions = <15 18 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11260,27 +12005,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_start {
+        c_start_z {
             bindings = <&ch_start>;
             key-positions = <14 15 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_start {
+        cs_start_z {
             bindings = <&ch_s_start>;
             key-positions = <14 15 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_story {
+        c_start_slash {
+            bindings = <&ch_start>;
+            key-positions = <14 15 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_start_slash {
+            bindings = <&ch_s_start>;
+            key-positions = <14 15 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_story_z {
             bindings = <&ch_story>;
             key-positions = <9 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_story {
+        cs_story_z {
             bindings = <&ch_s_story>;
             key-positions = <9 22 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_story_slash {
+            bindings = <&ch_story>;
+            key-positions = <9 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_story_slash {
+            bindings = <&ch_s_story>;
+            key-positions = <9 22 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11440,15 +12209,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_walk {
+        c_walk_z {
             bindings = <&ch_walk>;
             key-positions = <2 13 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_walk {
+        cs_walk_z {
             bindings = <&ch_s_walk>;
             key-positions = <2 13 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_walk_slash {
+            bindings = <&ch_walk>;
+            key-positions = <2 13 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_walk_slash {
+            bindings = <&ch_s_walk>;
+            key-positions = <2 13 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11464,15 +12245,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_paper {
+        c_paper_z {
             bindings = <&ch_paper>;
             key-positions = <4 13 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_paper {
+        cs_paper_z {
             bindings = <&ch_s_paper>;
             key-positions = <4 13 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_paper_slash {
+            bindings = <&ch_paper>;
+            key-positions = <4 13 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_paper_slash {
+            bindings = <&ch_s_paper>;
+            key-positions = <4 13 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11620,15 +12413,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_book {
+        c_book_z {
             bindings = <&ch_book>;
             key-positions = <5 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_book {
+        cs_book_z {
             bindings = <&ch_s_book>;
             key-positions = <5 22 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_book_slash {
+            bindings = <&ch_book>;
+            key-positions = <5 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_book_slash {
+            bindings = <&ch_s_book>;
+            key-positions = <5 22 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11932,15 +12737,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_ever {
+        c_ever_z {
             bindings = <&ch_ever>;
             key-positions = <20 25 29>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_ever {
+        cs_ever_z {
             bindings = <&ch_s_ever>;
             key-positions = <20 25 29 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_ever_slash {
+            bindings = <&ch_ever>;
+            key-positions = <20 29 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_ever_slash {
+            bindings = <&ch_s_ever>;
+            key-positions = <20 29 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -11992,15 +12809,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_soon {
+        c_soon_z {
             bindings = <&ch_soon>;
             key-positions = <14 19 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_soon {
+        cs_soon_z {
             bindings = <&ch_s_soon>;
             key-positions = <14 19 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_soon_slash {
+            bindings = <&ch_soon>;
+            key-positions = <14 19 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_soon_slash {
+            bindings = <&ch_s_soon>;
+            key-positions = <14 19 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -12340,15 +13169,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_heard {
+        c_heard_z {
             bindings = <&ch_heard>;
             key-positions = <20 25 28>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_heard {
+        cs_heard_z {
             bindings = <&ch_s_heard>;
             key-positions = <20 25 28 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_heard_slash {
+            bindings = <&ch_heard>;
+            key-positions = <20 28 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_heard_slash {
+            bindings = <&ch_s_heard>;
+            key-positions = <20 28 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -12640,15 +13481,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_contain {
+        c_contain_z {
             bindings = <&ch_contain>;
             key-positions = <16 25 27>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_contain {
+        cs_contain_z {
             bindings = <&ch_s_contain>;
             key-positions = <16 25 27 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_contain_slash {
+            bindings = <&ch_contain>;
+            key-positions = <16 27 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_contain_slash {
+            bindings = <&ch_s_contain>;
+            key-positions = <16 27 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -12676,15 +13529,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_oh {
+        c_oh_z {
             bindings = <&ch_oh>;
             key-positions = <22 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_oh {
+        cs_oh_z {
             bindings = <&ch_s_oh>;
             key-positions = <22 25 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_oh_slash {
+            bindings = <&ch_oh>;
+            key-positions = <22 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_oh_slash {
+            bindings = <&ch_s_oh>;
+            key-positions = <22 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -12724,15 +13589,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_test {
+        c_test_z {
             bindings = <&ch_test>;
             key-positions = <14 16 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_test {
+        cs_test_z {
             bindings = <&ch_s_test>;
             key-positions = <14 16 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_test_slash {
+            bindings = <&ch_test>;
+            key-positions = <14 16 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_test_slash {
+            bindings = <&ch_s_test>;
+            key-positions = <14 16 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -12808,15 +13685,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_am {
+        c_am_z {
             bindings = <&ch_am>;
             key-positions = <13 18 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_am {
+        cs_am_z {
             bindings = <&ch_s_am>;
             key-positions = <13 18 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_am_slash {
+            bindings = <&ch_am>;
+            key-positions = <13 18 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_am_slash {
+            bindings = <&ch_s_am>;
+            key-positions = <13 18 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13036,15 +13925,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_bit {
+        c_bit_z {
             bindings = <&ch_bit>;
             key-positions = <5 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_bit {
+        cs_bit_z {
             bindings = <&ch_s_bit>;
             key-positions = <5 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_bit_slash {
+            bindings = <&ch_bit>;
+            key-positions = <5 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_bit_slash {
+            bindings = <&ch_s_bit>;
+            key-positions = <5 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13084,15 +13985,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_case {
+        c_case_z {
             bindings = <&ch_case>;
             key-positions = <20 25 27>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_case {
+        cs_case_z {
             bindings = <&ch_s_case>;
             key-positions = <20 25 27 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_case_slash {
+            bindings = <&ch_case>;
+            key-positions = <20 27 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_case_slash {
+            bindings = <&ch_s_case>;
+            key-positions = <20 27 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13108,15 +14021,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_method {
+        c_method_z {
             bindings = <&ch_method>;
             key-positions = <16 18 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_method {
+        cs_method_z {
             bindings = <&ch_s_method>;
             key-positions = <16 18 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_method_slash {
+            bindings = <&ch_method>;
+            key-positions = <16 18 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_method_slash {
+            bindings = <&ch_s_method>;
+            key-positions = <16 18 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13252,15 +14177,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_team {
+        c_team_z {
             bindings = <&ch_team>;
             key-positions = <13 20 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_team {
+        cs_team_z {
             bindings = <&ch_s_team>;
             key-positions = <13 20 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_team_slash {
+            bindings = <&ch_team>;
+            key-positions = <13 20 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_team_slash {
+            bindings = <&ch_s_team>;
+            key-positions = <13 20 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13408,15 +14345,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_throw {
+        c_throw_z {
             bindings = <&ch_throw>;
             key-positions = <2 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_throw {
+        cs_throw_z {
             bindings = <&ch_s_throw>;
             key-positions = <2 22 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_throw_slash {
+            bindings = <&ch_throw>;
+            key-positions = <2 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_throw_slash {
+            bindings = <&ch_s_throw>;
+            key-positions = <2 22 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13456,15 +14405,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_match {
+        c_match_z {
             bindings = <&ch_match>;
             key-positions = <18 25 27>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_match {
+        cs_match_z {
             bindings = <&ch_s_match>;
             key-positions = <18 25 27 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_match_slash {
+            bindings = <&ch_match>;
+            key-positions = <18 27 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_match_slash {
+            bindings = <&ch_s_match>;
+            key-positions = <18 27 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13738,15 +14699,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_attack {
+        c_attack_z {
             bindings = <&ch_attack>;
             key-positions = <13 25 30>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_attack {
+        cs_attack_z {
             bindings = <&ch_s_attack>;
             key-positions = <13 25 30 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_attack_slash {
+            bindings = <&ch_attack>;
+            key-positions = <13 30 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_attack_slash {
+            bindings = <&ch_s_attack>;
+            key-positions = <13 30 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13786,15 +14759,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_hell {
+        c_hell_z {
             bindings = <&ch_hell>;
             key-positions = <7 20 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_hell {
+        cs_hell_z {
             bindings = <&ch_s_hell>;
             key-positions = <7 20 25 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_hell_slash {
+            bindings = <&ch_hell>;
+            key-positions = <7 20 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_hell_slash {
+            bindings = <&ch_s_hell>;
+            key-positions = <7 20 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13834,15 +14819,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_i_m {
+        c_i_m_z {
             bindings = <&ch_i_m>;
             key-positions = <18 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_i_ll {
+        c_i_m_slash {
+            bindings = <&ch_i_m>;
+            key-positions = <18 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_i_ll_z {
             bindings = <&ch_i_ll>;
             key-positions = <7 21 25>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_i_ll_slash {
+            bindings = <&ch_i_ll>;
+            key-positions = <7 21 34>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13858,39 +14855,75 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_of_the {
+        c_of_the_z {
             bindings = <&ch_of_the>;
             key-positions = <16 20 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_of_the {
+        cs_of_the_z {
             bindings = <&ch_s_of_the>;
             key-positions = <16 20 22 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_to_be {
+        c_of_the_slash {
+            bindings = <&ch_of_the>;
+            key-positions = <16 20 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_of_the_slash {
+            bindings = <&ch_s_of_the>;
+            key-positions = <16 20 22 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_to_be_z {
             bindings = <&ch_to_be>;
             key-positions = <5 20 22 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_to_be {
+        cs_to_be_z {
             bindings = <&ch_s_to_be>;
             key-positions = <5 20 22 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_to_the {
+        c_to_be_slash {
+            bindings = <&ch_to_be>;
+            key-positions = <5 20 22 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_to_be_slash {
+            bindings = <&ch_s_to_be>;
+            key-positions = <5 20 22 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_to_the_z {
             bindings = <&ch_to_the>;
             key-positions = <16 20 25 31>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_to_the {
+        cs_to_the_z {
             bindings = <&ch_s_to_the>;
             key-positions = <16 20 25 31 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_to_the_slash {
+            bindings = <&ch_to_the>;
+            key-positions = <16 20 31 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_to_the_slash {
+            bindings = <&ch_s_to_the>;
+            key-positions = <16 20 31 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13930,15 +14963,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_it_is {
+        c_it_is_z {
             bindings = <&ch_it_is>;
             key-positions = <14 16 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_it_is {
+        cs_it_is_z {
             bindings = <&ch_s_it_is>;
             key-positions = <14 16 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_it_is_slash {
+            bindings = <&ch_it_is>;
+            key-positions = <14 16 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_it_is_slash {
+            bindings = <&ch_s_it_is>;
+            key-positions = <14 16 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -13966,15 +15011,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_in_a {
+        c_in_a_z {
             bindings = <&ch_in_a>;
             key-positions = <13 19 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_in_a {
+        cs_in_a_z {
             bindings = <&ch_s_in_a>;
             key-positions = <13 19 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_in_a_slash {
+            bindings = <&ch_in_a>;
+            key-positions = <13 19 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_in_a_slash {
+            bindings = <&ch_s_in_a>;
+            key-positions = <13 19 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -14026,15 +15083,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_await {
+        c_await_z {
             bindings = <&ch_await>;
             key-positions = <13 16 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_await {
+        cs_await_z {
             bindings = <&ch_s_await>;
             key-positions = <13 16 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_await_slash {
+            bindings = <&ch_await>;
+            key-positions = <13 16 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_await_slash {
+            bindings = <&ch_s_await>;
+            key-positions = <13 16 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -14164,27 +15233,51 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_insert_into {
+        c_insert_into_z {
             bindings = <&ch_insert_into>;
             key-positions = <14 19 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_insert_into {
+        cs_insert_into_z {
             bindings = <&ch_s_insert_into>;
             key-positions = <14 19 21 25 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_int {
+        c_insert_into_slash {
+            bindings = <&ch_insert_into>;
+            key-positions = <14 19 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_insert_into_slash {
+            bindings = <&ch_s_insert_into>;
+            key-positions = <14 19 21 34 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_int_z {
             bindings = <&ch_int>;
             key-positions = <16 19 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_int {
+        cs_int_z {
             bindings = <&ch_s_int>;
             key-positions = <16 19 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_int_slash {
+            bindings = <&ch_int>;
+            key-positions = <16 19 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_int_slash {
+            bindings = <&ch_s_int>;
+            key-positions = <16 19 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
@@ -14512,15 +15605,27 @@
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        c_final_fantasy {
+        c_final_fantasy_z {
             bindings = <&ch_final_fantasy>;
             key-positions = <3 19 21 25>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
-        cs_final_fantasy {
+        cs_final_fantasy_z {
             bindings = <&ch_s_final_fantasy>;
             key-positions = <3 19 21 25 36>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        c_final_fantasy_slash {
+            bindings = <&ch_final_fantasy>;
+            key-positions = <3 19 21 34>;
+            layers = <0 8>;
+            timeout-ms = <60>;
+        };
+        cs_final_fantasy_slash {
+            bindings = <&ch_s_final_fantasy>;
+            key-positions = <3 19 21 34 36>;
             layers = <0 8>;
             timeout-ms = <60>;
         };
