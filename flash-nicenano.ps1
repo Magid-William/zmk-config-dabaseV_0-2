@@ -26,7 +26,7 @@ try {
     try { $port.ReadExisting() | Out-Null } catch {}
     $port.Close()
 } catch {
-    Write-Host "WARN: serial not reachable ($($_.Exception.Message)) — continuing anyway"
+    Write-Host "WARN: serial not reachable ($($_.Exception.Message)) - continuing anyway"
 }
 
 Write-Host "[2/4] Waiting for $DriveName drive..."
@@ -39,7 +39,7 @@ for ($i = 0; $i -lt 15; $i++) {
 }
 
 if (-not $drive) { Write-Host "ERROR: $DriveName drive not found"; exit 1 }
-Write-Host "[3/4] Found $($drive.DeviceID) - copying UF2 ($size bytes)..."
+Write-Host "[3/4] Found $($drive.DeviceID) - copying UF2 ($($size) bytes)..."
 
 $copied = $false
 for ($j = 0; $j -lt 15 -and -not $copied; $j++) {
@@ -76,7 +76,7 @@ for ($j = 0; $j -lt 15 -and -not $copied; $j++) {
 }
 
 if (-not $copied) { Write-Host "ERROR: copy failed after retries"; exit 1 }
-Write-Host "[4/4] Done: $([IO.Path]::GetFileName($UF2Path)) ($size bytes). Waiting for reboot..."
+Write-Host "[4/4] Done: $([IO.Path]::GetFileName($UF2Path)) ($($size) bytes). Waiting for reboot..."
 
 for ($i = 0; $i -lt 10; $i++) {
     Start-Sleep -Seconds 2
