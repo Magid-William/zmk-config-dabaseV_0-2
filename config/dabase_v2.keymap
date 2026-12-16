@@ -216,10 +216,10 @@
         sim {
             label = "sim";
             bindings = <
-&trans  &kp F1     &kp F2    &kp UP    &lt 10 &kp F22  &trans /**/ &trans   &kp F4  &kp F7    &kp F5    &trans   &trans
+&trans  &kp F1     &kp F2    &kp UP    &lt 10 F22  &trans /**/ &trans   &kp F4  &kp F7    &kp F5    &trans   &trans
 &trans  &kp ESCAPE &kp LEFT  &kp DOWN  &kp RIGHT      &trans /**/ &trans   &kp F8  &kp F9    &kp F10   &kp F6   &trans
-&trans  &kp F3     &mo 13    &lt 11 &kp F23 &lt 14 &kp BACKSLASH &trans /**/ &trans &kp F11 &kp F12 &kp COMMA &kp PERIOD &trans
-&trans  &trans     &trans    &lt 9 &kp F19 &kp SLASH  &mo 12 /**/ &mo 15   &mo 16  &mkp MB1  &trans    &trans   &trans
+&trans  &kp F3     &mo 13    &lt 11 F23 &lt 14 BACKSLASH &trans /**/ &trans &kp F11 &kp F12 &kp COMMA &kp PERIOD &trans
+&trans  &trans     &trans    &lt 9 F19 &kp SLASH  &mo 12 /**/ &mo 15   &mo 16  &mkp MB1  &trans    &trans   &trans
             >;
         };
 
