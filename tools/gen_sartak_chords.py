@@ -625,20 +625,35 @@ def _render_output(text: str, exact: bool) -> str:
     return f"<code>{code}</code>{suffix}"
 
 
+def _keys_text(chord: Chord) -> str:
+    return " + ".join(_display_key(key) for key in chord.combo)
+
+
 def generate_markdown(chords: list[Chord]) -> str:
     """Human-readable cheat sheet using the dabase_v2 key names."""
     dup_count = sum(1 for chord in chords if "Dup" in chord.combo)
     shifted_count = sum(1 for chord in chords if chord.shift_output is not None)
 
-    def anchor(chord: Chord) -> str:
-        for key in chord.combo:
-            if len(key) == 1 and key.isalpha():
-                return key.upper()
-        return "#"
+    headings = {1: "1 character", 2: "2 characters", 3: "3 characters", 4: "More"}
 
-    groups: dict[str, list[Chord]] = {}
+    def bucket(chord: Chord) -> int:
+        return min(len(chord.base_output), 4)
+
+    groups: dict[int, list[Chord]] = {}
     for chord in chords:
-        groups.setdefault(anchor(chord), []).append(chord)
+        groups.setdefault(bucket(chord), []).append(chord)
+
+    for bucket_id, group in groups.items():
+        if bucket_id == 4:
+            group.sort(
+                key=lambda chord: (
+                    len(chord.base_output),
+                    chord.base_output.lower(),
+                    _keys_text(chord),
+                )
+            )
+        else:
+            group.sort(key=lambda chord: (chord.base_output.lower(), _keys_text(chord)))
 
     lines: list[str] = [
         "# Chording cheat sheet",
@@ -650,6 +665,8 @@ def generate_markdown(chords: list[Chord]) -> str:
         "",
         "## How to read this",
         "",
+        "- Sections are grouped by output length in characters (not counting the "
+        "automatic trailing space). **More** is 4+ characters, sorted shortest first.",
         "- Press every key in **Keys** within 60 ms; order does not matter.",
         "- Keys are your base-layer keys: **/Z** is the **key-repeat (Dup)** position — "
         "press either **`/`** or **`Z`**; **Apos** is spare key 45, **Bksp** is the "
@@ -660,27 +677,28 @@ def generate_markdown(chords: list[Chord]) -> str:
         "(position 36). `—` means no shifted chord is defined.",
         "- Only the **Types** output is emitted by this ZMK branch. Alternate forms in "
         "sartak's data (e.g. `state → states → stated → stating`) are not implemented.",
-        "- **/Z = key-repeat/Dup** in all 95 Dup chords: in any row containing `/Z`, "
-        "press either `/` or `Z` — whichever is more comfortable. Outside those chords "
-        "Z still types `z` and `/` still types `/`. There is no standalone repeat key "
-        "in this branch; mo 1 and mo 2 are normal layers.",
+        f"- **/Z = key-repeat/Dup** in all {dup_count} Dup chords: in any row "
+        "containing `/Z`, press either `/` or `Z` — whichever is more comfortable. "
+        "Outside those chords Z still types `z` and `/` still types `/`. There is no "
+        "standalone repeat key in this branch; mo 1 and mo 2 are normal layers.",
         "- After a word chord, `.`, `,` and `Apos` clean up its trailing space; `.` also "
         "arms sticky Shift for the next word. See the README section \"Word chording\".",
         "",
     ]
 
-    for letter in sorted(groups):
-        group = groups[letter]
+    for bucket_id in sorted(groups):
+        group = groups[bucket_id]
         lines.extend(
             [
-                f"## {letter} ({len(group)} chord{'s' if len(group) != 1 else ''})",
+                f"## {headings[bucket_id]} ({len(group)} "
+                f"chord{'s' if len(group) != 1 else ''})",
                 "",
                 "| Keys | Types | + Shift |",
                 "|---|---|---|",
             ]
         )
         for chord in group:
-            keys = " + ".join(_display_key(key) for key in chord.combo)
+            keys = _keys_text(chord)
             types = _render_output(chord.base_output, chord.exact)
             shifted = (
                 _render_output(chord.shift_output, chord.exact)

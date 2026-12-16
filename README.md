@@ -23,7 +23,7 @@ finger arrived with, so a slow drift crawls and a flick flies.
 Sartak-style word chording is enabled on the dongle (`config/chords.dtsi`,
 generated from `tools/sartak-chords.json` at upstream commit `b1df468`).
 The full per-chord cheat sheet is generated at
-[`docs/chords.md`](docs/chords.md).
+[`docs/chords.md`](docs/chords.md), grouped by output character count.
 
 - **564 documented chords** plus a custom em-dash chord: press all keys of a
   combo within 60 ms. A chord emits its output plus a trailing space unless
