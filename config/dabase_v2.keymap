@@ -43,39 +43,50 @@
     combos {
         compatible = "zmk,combos";
 
+        // Exp84: combos are restricted to the pre-SIM layers. Without this,
+        // e.g. holding RUDDER (41) + QUAD-A (42) in SIM would fire the
+        // gaming toggle combo underneath the pilot.
+
         gaming {
             bindings = <&tog 4>;
             key-positions = <41 42>;
+            layers = <0 1 2 3 4 5 6 7>;
         };
 
         hamza {
             bindings = <&kp X>;
             key-positions = <13 22>;
+            layers = <0 1 2 3 4 5 6 7>;
         };
 
         hophopclick {
             bindings = <&kp LG(LA(C))>;
             key-positions = <27 26>;
+            layers = <0 1 2 3 4 5 6 7>;
         };
 
         resetBT {
             bindings = <&bt BT_CLR_ALL>;
             key-positions = <1 5>;
+            layers = <0 1 2 3 4 5 6 7>;
         };
 
         clearBT {
             bindings = <&bt BT_CLR>;
             key-positions = <6 10>;
+            layers = <0 1 2 3 4 5 6 7>;
         };
 
         esc {
             bindings = <&kp ESCAPE>;
             key-positions = <10 43>;
+            layers = <0 1 2 3 4 5 6 7>;
         };
 
         hophopclick2 {
             bindings = <&kp LG(LA(C))>;
             key-positions = <32 33>;
+            layers = <0 1 2 3 4 5 6 7>;
         };
     };
 
@@ -111,7 +122,7 @@
 &trans  &kp Q  &kp W       &kp F      &kp P  &kp B      /**/    &lt 6 J             &kp L  &kp U      &kp Y        &kp SEMI  &trans
 &trans  &kp A  &kp S       &kp R      &kp T  &kp G      /**/    &kp M               &kp N  &kp E      &kp I        &kp O     &trans
 &trans  &kp Z  &kp X       &kp C      &kp D  &kp V      /**/    &lt 7 K             &kp H  &kp COMMA  &kp PERIOD   &kp SLASH &trans
-&trans  &trans &kp C_MUTE  &lt 3 TAB  &mo 2  &kp SPACE  /**/    &kp LC(BACKSPACE)   &mo 1  &kp ENTER  &trans       &trans    &trans
+&trans  &trans &lt 8 C_MUTE  &lt 3 TAB  &mo 2  &kp SPACE  /**/    &kp LC(BACKSPACE)   &mo 1  &kp ENTER  &trans       &trans    &trans
             >;
 
             sensor-bindings =
@@ -192,6 +203,95 @@
 &trans &trans &trans &trans &trans &trans /**/ &trans       &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans       &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &mkp MB1     &mkp MB2 &mkp MB3 &trans &trans &trans
+            >;
+        };
+
+        // Exp84: SIM layer (8), entered by holding C_MUTE on the default
+        // layer (tap still mutes). Pad reaches the dongle listener as mouse
+        // movement here; each selector below is &mo/<mode> into a mode
+        // sub-layer whose listener override quantises pad movement into the
+        // host keys documented in the README "Flight sim" section. Slot map
+        // was verified against dabase_v2-layouts.dtsi: slots 0 and 11 are
+        // the unannotated outer columns, kept &trans (dead keys stay dead).
+        sim {
+            label = "sim";
+            bindings = <
+&trans  &kp F1     &kp F2    &kp UP    &lt 10 &kp F22  &trans /**/ &trans   &kp F4  &kp F7    &kp F5    &trans   &trans
+&trans  &kp ESCAPE &kp LEFT  &kp DOWN  &kp RIGHT      &trans /**/ &trans   &kp F8  &kp F9    &kp F10   &kp F6   &trans
+&trans  &kp F3     &mo 13    &lt 11 &kp F23 &lt 14 &kp BACKSLASH &trans /**/ &trans &kp F11 &kp F12 &kp COMMA &kp PERIOD &trans
+&trans  &trans     &trans    &lt 9 &kp F19 &kp SLASH  &mo 12 /**/ &mo 15   &mo 16  &mkp MB1  &trans    &trans   &trans
+            >;
+        };
+
+        trim_mode {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+            >;
+        };
+
+        flaps_mode {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+            >;
+        };
+
+        gear_mode {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+            >;
+        };
+
+        rudder_mode {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+            >;
+        };
+
+        brake_mode {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+            >;
+        };
+
+        viewh_mode {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+            >;
+        };
+
+        quada_mode {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+            >;
+        };
+
+        quadb_mode {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
             >;
         };
     };

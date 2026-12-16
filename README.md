@@ -243,6 +243,49 @@ then drag the `.uf2` onto the `XIAO-SENSE` drive.
 
 ---
 
+## Flight sim (SIM layer, Exp84)
+
+Hold the left outer thumb (**C_MUTE**, tap still mutes) to enter layer 8.
+J-scroll and K-volume are untouched on the default layer. The pad is the
+mouse on layer 8; holding a selector enters that selector's mode sub-layer
+and the dongle listener quantises pad movement into host key taps (same
+te9no keybind idiom as volume). **Bind the host keys below once in your
+sim's control settings** (Windows or Linux, any sim).
+
+| Selector (hold) | Slide pad | Host key | Tap selector |
+|---|---|---|---|
+| TRIM (left mid thumb) | up / down | F15 / F16 elevator trim | F19 trim neutral |
+| | right / left | F17 / F18 aileron trim | |
+| FLAPS (left index top) | down / up | F20 / F21 flaps extend / retract | F22 next notch |
+| GEAR (left middle bottom) | down or up | F23 gear toggle | F23 toggle |
+| RUDDER (left wide thumb) | left / right | F24 / `=` rudder L / R | — |
+| BRAKE (left ring bottom) | down | `-` both brakes | — |
+| | right / left | `]` / `[` right / left brake | |
+| VIEW-H (left index bottom) | up / down | `;` / `'` eye point up / down | `\` reset height |
+| QUAD-A (right inner thumb) | up / down | `1` / `2` throttle inc / dec | — |
+| | right / left | `3` / `4` prop inc / dec | |
+| QUAD-B (right mid thumb) | up / down | `5` / `6` mixture rich / lean | — |
+| | right / left | `7` / `8` slider 4 inc / dec | |
+
+Direct keys on layer 8: POV diamond (arrows) = quick views, `Esc` pause,
+F1 park brake, F2 view centre, F3 cockpit/external, F4/F5 zoom −/+, F6 map,
+F7 autopilot on, F8/F9 heading bug −/+, F10 VS toggle, `/` autopilot off,
+F11–F12 + `,` + `.` thrust reverse 1–4. Right outer thumb = left mouse
+click, for cockpit clicking without leaving SIM.
+
+Phase 1 limits: modes are tapped keys, not analog axes (throttle/trim move
+in tick steps — tune `tick` in the dongle overlay if a mode feels coarse);
+one pad = one control at a time; gear is a toggle in both slide directions.
+True joystick axes (stick grab-deflect, persistent sliders) are the planned
+Phase 2: a `tp_abs_pointer`-style processor on the dongle feeding a second
+USB HID joystick interface. Until then, layer 8's pad is a normal mouse —
+use your sim's mouse-look / mouse-yoke mode for pitch and roll.
+
+Only the dongle changes, same as edge motion: flash
+`dabase_v2_dongle.uf2` only.
+
+---
+
 ## Where the code lives
 
 | file | what |
@@ -252,5 +295,6 @@ then drag the `.uf2` onto the `XIAO-SENSE` drive.
 | `drivers/input/tp_ptr_accel.c` | Raw Accel-style curve, live shell |
 | `drivers/input/tp_scroll_scale.c` | scroll scale with the live divisor |
 | `tools/dongle-console/index.html` | browser console (Web Serial) |
-| `boards/shields/dabase_v2/dabase_v2_dongle.overlay` | the two listener chains |
+| `boards/shields/dabase_v2/dabase_v2_dongle.overlay` | the listener chains (cursor, scroll, volume, SIM modes) |
+| `config/dabase_v2.keymap` (layer 8 + modes 9–16) | Exp84 flight-sim layer |
 | `drivers/input/tp_abs_pointer.c` | retired anchor/velocity model, kept disabled for A/B |

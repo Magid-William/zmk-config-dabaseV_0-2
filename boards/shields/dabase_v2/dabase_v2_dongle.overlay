@@ -184,6 +184,124 @@
         max_pending_activations = <2>;
     };
 
+    /* Exp84: flight-sim pad modes (keymap layers 9-16, entered from the SIM
+     * layer 8 selectors). Same te9no keybind idiom as keybind_volume:
+     * bindings order is [RIGHT, LEFT, DOWN, UP], mode 0 = raw per-axis.
+     * Each instance emits taps of the host keys documented in the README
+     * "Flight sim" table; bind those keys once in the sim. tick is pad
+     * counts per tap: throttle/brake fast, gear/flaps deliberate. */
+    keybind_trim: keybind_trim {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&kp F17>, <&kp F18>, <&kp F16>, <&kp F15>;
+        tick = <16>;
+        wait-ms = <0>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
+    keybind_flaps: keybind_flaps {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&none>, <&none>, <&kp F20>, <&kp F21>;
+        tick = <32>;
+        wait-ms = <0>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
+    keybind_gear: keybind_gear {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&none>, <&none>, <&kp F23>, <&kp F23>;
+        tick = <48>;
+        wait-ms = <0>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
+    keybind_rudder: keybind_rudder {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&kp EQUAL>, <&kp F24>, <&none>, <&none>;
+        tick = <12>;
+        wait-ms = <0>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
+    keybind_brake: keybind_brake {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&kp RBKT>, <&kp LBKT>, <&kp MINUS>, <&none>;
+        tick = <8>;
+        wait-ms = <0>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
+    keybind_viewh: keybind_viewh {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&none>, <&none>, <&kp APOS>, <&kp SEMI>;
+        tick = <32>;
+        wait-ms = <0>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
+    keybind_quada: keybind_quada {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&kp N3>, <&kp N4>, <&kp N2>, <&kp N1>;
+        tick = <8>;
+        wait-ms = <0>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
+    keybind_quadb: keybind_quadb {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&kp N7>, <&kp N8>, <&kp N6>, <&kp N5>;
+        tick = <8>;
+        wait-ms = <0>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
     pad_listener: pad_listener {
         compatible = "zmk,input-listener";
         device = <&dabase_pad_split>;
@@ -225,6 +343,65 @@
 
         volume_move_zero {
             layers = <7>;
+            input-processors = <&zip_xy_scaler 0 1>;
+        };
+
+        /* Exp84: SIM pad modes (layers 9-16). Same shape as volume: the
+         * keybind override quantises movement into taps, then
+         * sim_move_zero stops the chain so neither pointer accel nor edge
+         * motion leak cursor movement into a mode. Layer 8 itself has no
+         * override on purpose: the pad stays a mouse there (sim mouse-look
+         * until the Phase 2 joystick processor lands). */
+        sim_trim_override {
+            layers = <9>;
+            input-processors = <&keybind_trim>;
+            process-next;
+        };
+
+        sim_flaps_override {
+            layers = <10>;
+            input-processors = <&keybind_flaps>;
+            process-next;
+        };
+
+        sim_gear_override {
+            layers = <11>;
+            input-processors = <&keybind_gear>;
+            process-next;
+        };
+
+        sim_rudder_override {
+            layers = <12>;
+            input-processors = <&keybind_rudder>;
+            process-next;
+        };
+
+        sim_brake_override {
+            layers = <13>;
+            input-processors = <&keybind_brake>;
+            process-next;
+        };
+
+        sim_viewh_override {
+            layers = <14>;
+            input-processors = <&keybind_viewh>;
+            process-next;
+        };
+
+        sim_quada_override {
+            layers = <15>;
+            input-processors = <&keybind_quada>;
+            process-next;
+        };
+
+        sim_quadb_override {
+            layers = <16>;
+            input-processors = <&keybind_quadb>;
+            process-next;
+        };
+
+        sim_move_zero {
+            layers = <9 10 11 12 13 14 15 16>;
             input-processors = <&zip_xy_scaler 0 1>;
         };
     };
