@@ -19,6 +19,12 @@ include:
     cmake-args: -DCONFIG_ZMK_STUDIO=y
     artifact-name: dabase_v2_dongle_studio
 
+  # Dongle bring-up variant: plain dongle plus USB logging/shell.
+  - board: xiao_ble/nrf52840
+    shield: dabase_v2_dongle
+    snippet: zmk-usb-logging
+    artifact-name: dabase_v2_dongle_usb_log
+
   # Right half: owns the Azoteq TPS43 pad on I2C0. Streams its relative deltas
   # plus its absolute position/contact state to the dongle.
   - board: nice_nano
@@ -30,6 +36,15 @@ include:
     # USB logging/shell on the right half to capture pad behaviour.
     snippet: zmk-usb-logging
     artifact-name: dabase_v2_right
+
+  # Right half standalone: split central over USB directly to the host
+  # (no dongle). Same shield/config as the peripheral build above; only
+  # the role flips, and smoothing is enabled for the pad as a mouse.
+  - board: nice_nano
+    shield: dabase_v2_right
+    cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=y -DCONFIG_ZMK_POINTING_SMOOTH_SCROLLING=y -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=5400000
+    snippet: zmk-usb-logging
+    artifact-name: dabase_v2_right_standalone
 
   # Left half: split peripheral only, keys and encoder.
   - board: nice_nano
