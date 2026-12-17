@@ -78,7 +78,7 @@
         arrowfunc: new_macro {
             compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
-            bindings = <&kp LPAR &kp RPAR &kp EQUAL &kp GT &kp LEFT_BRACE>;
+            bindings = <&kp LC(LA(R))>;
             label = "NEW_MACRO";
         };
 
