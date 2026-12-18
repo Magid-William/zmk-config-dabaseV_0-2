@@ -23,6 +23,7 @@ include:
   - board: xiao_ble/nrf52840
     shield: dabase_v2_dongle
     snippet: zmk-usb-logging
+    cmake-args: -DCONFIG_SETTINGS_SHELL=y
     artifact-name: dabase_v2_dongle_usb_log
 
   # Right half: owns the Azoteq TPS43 pad on I2C0. Streams its relative deltas
@@ -49,7 +50,7 @@ include:
   # Left half: split peripheral only, keys and encoder.
   - board: nice_nano
     shield: dabase_v2_left
-    cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=5400000
+    cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=5400000 -DCONFIG_SHELL=y -DCONFIG_SETTINGS_SHELL=y
     snippet: zmk-usb-logging
     artifact-name: dabase_v2_left
 
