@@ -23,7 +23,7 @@ include:
   - board: xiao_ble/nrf52840
     shield: dabase_v2_dongle
     snippet: zmk-usb-logging
-    cmake-args: -DCONFIG_SETTINGS_SHELL=y
+    cmake-args: -DCONFIG_SETTINGS_SHELL=y -DCONFIG_LOG=y -DCONFIG_LOG_BACKEND_UART=y -DCONFIG_LOG_MODE_DEFERRED=y -DCONFIG_LOG_BUFFER_SIZE=8192 -DCONFIG_LOG_CMDS=y -DCONFIG_LOG_PROCESS_THREAD_STARTUP_DELAY_MS=0 -DCONFIG_SHELL_CMD_BUFF_SIZE=256
     artifact-name: dabase_v2_dongle_usb_log
 
   # Right half: owns the Azoteq TPS43 pad on I2C0. Streams its relative deltas
