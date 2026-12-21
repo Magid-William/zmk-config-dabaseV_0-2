@@ -22,6 +22,12 @@
     col-offset = <6>;
 };
 
+/* P0.06 is the nice_nano UART TX pin; the USB logging snippet provides the
+ * console, so keep uart0 off and use P0.06 as the extra matrix row instead. */
+&uart0 {
+    status = "disabled";
+};
+
 &kscan0 {
     diode-direction = "col2row";
     col-gpios
@@ -38,6 +44,8 @@
         , <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
         , <&gpio0 24 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
         , <&gpio0 22 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+        /* Extra empty row for the TTP wake key: P0.06 x P1.04 (position 47). */
+        , <&gpio0 6  (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
     ;
 };
 
