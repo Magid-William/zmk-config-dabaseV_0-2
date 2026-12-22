@@ -39,6 +39,7 @@
 #include <zmk/activity.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/activity_state_changed.h>
+#include <zmk/events/position_state_changed.h>
 
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
 #include <zmk/events/usb_conn_state_changed.h>
@@ -52,12 +53,18 @@ LOG_MODULE_DECLARE(tps43, CONFIG_INPUT_LOG_LEVEL);
 #if DT_HAS_COMPAT_STATUS_OKAY(dabase_tps43_rail) && IS_ENABLED(CONFIG_INPUT_TPS43)
 
 #define RAIL_NODE DT_INST(0, dabase_tps43_rail)
+/* Right-half position 47 is unpopulated and transparent on every layer. */
+#define WAKE_KEY_POSITION 47
 
 static const struct gpio_dt_spec rail = GPIO_DT_SPEC_INST_GET(0, gpios);
+static const struct gpio_dt_spec wake = GPIO_DT_SPEC_INST_GET(0, wake_gpios);
 static const struct device *const pad = DEVICE_DT_GET(DT_NODELABEL(tps43_trackpad));
 
 static bool rail_powered;
 static struct k_work_delayable boot_mute_work;
+static struct gpio_callback wake_cb;
+static struct k_work wake_work;
+static struct k_work_delayable wake_release_work;
 
 static void rail_cut(void) {
     if (!rail_powered) {
@@ -96,6 +103,40 @@ static void rail_arm(void) {
 
     LOG_INF("TP rail: on (%d ms mute)", DT_INST_PROP(0, boot_mute_ms));
     k_work_reschedule(&boot_mute_work, K_MSEC(DT_INST_PROP(0, boot_mute_ms)));
+}
+
+static void wake_position_event(bool pressed) {
+    raise_zmk_position_state_changed(
+        (struct zmk_position_state_changed){.source = ZMK_POSITION_STATE_CHANGE_SOURCE_LOCAL,
+                                            .state = pressed,
+                                            .position = WAKE_KEY_POSITION,
+                                            .timestamp = k_uptime_get()});
+}
+
+static void wake_release_handler(struct k_work *work) {
+    ARG_UNUSED(work);
+    wake_position_event(false);
+}
+
+static void wake_work_handler(struct k_work *work) {
+    ARG_UNUSED(work);
+
+    LOG_INF("TP wake: touch");
+
+    /* Feed the existing activity path with a transparent unused position so
+     * the idle timer resets, then arm the rail directly as a fallback. */
+    wake_position_event(true);
+    k_work_reschedule(&wake_release_work, K_MSEC(5));
+    rail_arm();
+}
+
+static void wake_isr(const struct device *port, struct gpio_callback *cb,
+                     gpio_port_pins_t pins) {
+    ARG_UNUSED(port);
+    ARG_UNUSED(cb);
+    ARG_UNUSED(pins);
+
+    k_work_submit(&wake_work);
 }
 
 static bool usb_powered(void) {
@@ -154,6 +195,30 @@ static int rail_policy_init(void) {
     }
 
     k_work_init_delayable(&boot_mute_work, boot_mute_handler);
+    k_work_init(&wake_work, wake_work_handler);
+    k_work_init_delayable(&wake_release_work, wake_release_handler);
+
+    if (!gpio_is_ready_dt(&wake)) {
+        LOG_ERR("TP wake: wake GPIO not ready");
+        return -ENODEV;
+    }
+    int err = gpio_pin_configure_dt(&wake, GPIO_INPUT);
+    if (err != 0) {
+        LOG_ERR("TP wake: configure failed (%d)", err);
+        return err;
+    }
+    gpio_init_callback(&wake_cb, wake_isr, BIT(wake.pin));
+    err = gpio_add_callback(wake.port, &wake_cb);
+    if (err != 0) {
+        LOG_ERR("TP wake: add callback failed (%d)", err);
+        return err;
+    }
+    err = gpio_pin_interrupt_configure_dt(&wake, GPIO_INT_EDGE_FALLING);
+    if (err != 0) {
+        LOG_ERR("TP wake: interrupt configure failed (%d)", err);
+        return err;
+    }
+    LOG_INF("TP wake: armed (active low)");
 
     /* The devicetree gpio-hog has already driven the rail high before the
      * pad driver probed; from here on this policy owns the level. */

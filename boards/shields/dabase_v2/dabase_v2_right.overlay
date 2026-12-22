@@ -22,12 +22,6 @@
     col-offset = <6>;
 };
 
-/* P0.06 is the nice_nano UART TX pin; the USB logging snippet provides the
- * console, so keep uart0 off and use P0.06 as the extra matrix row instead. */
-&uart0 {
-    status = "disabled";
-};
-
 &kscan0 {
     diode-direction = "col2row";
     col-gpios
@@ -44,8 +38,6 @@
         , <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
         , <&gpio0 24 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
         , <&gpio0 22 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
-        /* Extra empty row for the TTP wake key: P0.06 x P1.04 (position 47). */
-        , <&gpio0 6  (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
     ;
 };
 
@@ -75,6 +67,9 @@
     tps43_power_rail: tps43_power_rail {
         compatible = "dabase,tps43-rail";
         gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+        /* Dedicated TTP223 wake input on D16/P0.10. The NPN pulls it low
+         * while the touch pad is pressed; idle is held high by the pull-up. */
+        wake-gpios = <&gpio0 10 GPIO_PULL_UP>;
         boot-mute-ms = <800>;
     };
 };
