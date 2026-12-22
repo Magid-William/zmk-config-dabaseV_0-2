@@ -1,0 +1,11 @@
+description: |
+  Central-to-peripheral keepalive for the dabase_v2 TPS43 rail.
+
+  While the gaming layer is active, the split central invokes this behavior
+  globally so the right half receives a periodic no-HID activity pulse. The
+  right half never reaches idle, so the existing power policy does not cut
+  the pad's VCC rail or put the half into deep sleep.
+
+compatible: "dabase,behavior-tp-keepalive"
+
+include: zero_param.yaml

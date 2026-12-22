@@ -1,0 +1,18 @@
+/*
+ * Copyright (c) 2026 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * Shared keepalive behavior for the dabase_v2 pad rail. It is present on
+ * every role so the split central can invoke it globally; only a build with
+ * the TPS43 pad (the right half) turns the invocation into an activity pulse.
+ */
+
+/ {
+    behaviors {
+        tpkeep: tpkeep {
+            compatible = "dabase,behavior-tp-keepalive";
+            #binding-cells = <0>;
+        };
+    };
+};

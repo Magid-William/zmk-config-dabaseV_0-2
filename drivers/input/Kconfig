@@ -1,3 +1,15 @@
+config DABASE_TP_KEEPALIVE
+    bool
+    default y
+    depends on DT_HAS_DABASE_BEHAVIOR_TP_KEEPALIVE_ENABLED
+    help
+      dabase_v2: hold the right half awake while keymap layer 4 (gaming) is
+      active. The split central broadcasts a harmless global behavior every
+      10 s; the half with the TPS43 turns it into an unused-position activity
+      pulse, so ZMK never reaches idle and the existing rail policy never cuts
+      VCC. When the layer is left or the split link drops, keepalives stop and
+      the normal idle timeout cuts the rail again.
+
 config INPUT_TPS43
     bool "Azoteq TPS43 I2C Touchpad Input Device"
     default y

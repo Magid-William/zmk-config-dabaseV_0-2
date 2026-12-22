@@ -47,6 +47,12 @@ When the devicetree node has no `rdy-gpios`, the driver now reads on a
   restore on activity or USB, then re-run the whole init because the IQS5xx
   loses its registers on power loss; the I2C pins go to their sleep state
   (bias disabled) while the rail is down
+- `CONFIG_DABASE_TP_KEEPALIVE` (always on for these shields) is a global
+  `tpkeep` behavior plus a split-central layer-4 listener. While gaming is
+  active it broadcasts every 10 s; the right half turns each call into an
+  unused-position (47) activity pulse, so it never reaches idle and the rail
+  policy above never cuts VCC. Leaving layer 4 or losing the split link stops
+  the pulses and restores the normal idle cut
 - `CONFIG_INPUT_TPS43_RAW_DIAG` prints the raw report window for bring-up
 
 ## Local patch: trackpoint-style velocity mode (exp/tps43-trackpoint)
