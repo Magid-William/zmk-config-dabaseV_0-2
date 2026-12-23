@@ -13,14 +13,15 @@
  * laptop precision touchpad can produce full-size notches, the pad's smooth
  * stream cannot.
  *
- * This processor sits at the end of the layer-6 scroll override. On every
- * layer it lets the normal smooth path through unchanged. While layer 4
- * (gaming) is also active it instead accumulates the incoming wheel units and
- * emits only complete notches (units-per-notch * 16, which the host turns
- * into 120-unit wheel events). The sub-notch remainder rides in the input
- * listener's remainder slot, and horizontal wheel drift is dropped so games
- * only receive deliberate vertical clicks. Layer 6 desktop scrolling is
- * completely untouched.
+ * This processor sits at the end of the listener's base chain, after the
+ * scroll override has produced wheel events. On every non-gaming layer it
+ * lets the normal smooth path through unchanged. While layer 4 (gaming) is
+ * active it instead accumulates the incoming wheel units and emits only
+ * complete notches (units-per-notch * 16, which the host turns into 120-unit
+ * wheel events). The sub-notch remainder rides in the input listener's
+ * remainder slot, partial events return STOP so no empty report is sent, and
+ * horizontal wheel drift is dropped so games only receive deliberate vertical
+ * clicks. Layer 6 desktop scrolling is completely untouched.
  */
 
 #define DT_DRV_COMPAT dabase_tp_game_wheel
@@ -74,8 +75,10 @@ static int gw_handle_event(const struct device *dev, struct input_event *event, 
     }
 
     /* Games only need the vertical wheel, and diagonal finger drift was
-     * producing stray horizontal ticks. Drop them in gaming mode. */
+     * producing stray horizontal ticks. Return STOP so the listener drops the
+     * event (and its sync) without sending a horizontal wheel report. */
     if (event->code == INPUT_REL_HWHEEL) {
+        event->value = 0;
         return ZMK_INPUT_PROC_STOP;
     }
     if (event->code != INPUT_REL_WHEEL) {

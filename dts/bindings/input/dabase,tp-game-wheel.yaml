@@ -5,9 +5,10 @@ description: |
   The dongle's smooth-scrolling HID descriptor makes each wheel unit a
   fraction of a standard host wheel notch. Desktop apps accumulate those
   fractions, but games that expect a normal 120-unit wheel delta can miss
-  them. This processor passes the normal smooth wheel stream through on every
-  non-gaming layer; while its game-layer is active it accumulates wheel units
-  and emits complete standard notches instead, dropping horizontal drift.
+  them. This processor sits in the listener base chain and passes the normal
+  smooth wheel stream through on every non-gaming layer; while its game-layer
+  is active it accumulates wheel units, emits complete standard notches and
+  stops partial or horizontal wheel events.
 
 compatible: "dabase,tp-game-wheel"
 

@@ -169,8 +169,10 @@
 
     /* Gaming layer 4 keeps the normal smooth stream away: only full 120-unit
      * wheel notches reach the host, so games that ignore fractional wheel
-     * deltas (GTA V weapon switching) see a normal mouse wheel. Layer 6
-     * desktop scrolling is untouched. Live-tunable with `dabase_gamewheel`. */
+     * deltas (GTA V weapon switching) see a normal mouse wheel. It sits in
+     * the base chain so STOP suppresses partial and horizontal reports; the
+     * layer-6 desktop scroll path is untouched. Live-tunable with
+     * `dabase_gamewheel`. */
     tp_game_wheel: tp_game_wheel {
         compatible = "dabase,tp-game-wheel";
         #input-processor-cells = <0>;
@@ -208,7 +210,8 @@
          * process-next) on the scroll layer, while volume never reaches it. */
         input-processors = <&tp_temp_layer 5 150>,
                            <&tp_edge_motion>,
-                           <&tp_ptr_accel>;
+                           <&tp_ptr_accel>,
+                           <&tp_game_wheel>;
 
         scroll_override {
             layers = <6>;
@@ -220,8 +223,7 @@
              * scale from the console without a rebuild. */
             input-processors = <&dabase_scroll_scale>,
                                <&zip_xy_to_scroll_mapper>,
-                               <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>,
-                               <&tp_game_wheel>;
+                               <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
             process-next;
         };
 

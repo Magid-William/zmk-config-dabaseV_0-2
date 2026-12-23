@@ -237,13 +237,13 @@ config DABASE_TP_GAME_WHEEL
     depends on DT_HAS_DABASE_TP_GAME_WHEEL_ENABLED
     depends on ZMK_POINTING
     help
-      dabase_v2: input processor for the split central. Desktop scrolling
-      keeps the smooth high-resolution wheel stream on every other layer.
-      Only while the gaming layer (default 4) is active, and still only
-      through the normal hold-scroll path, it accumulates wheel units and
-      emits standard 120-unit notches, dropping horizontal drift. This is
-      what makes the wheel register in games that ignore fractional wheel
-      deltas, such as GTA V. Settable live with `dabase_gamewheel`.
+      dabase_v2: input processor for the split central, in the pad listener's
+      base chain. Desktop scrolling keeps the smooth high-resolution wheel
+      stream on every other layer. Only while the gaming layer (default 4) is
+      active it accumulates wheel units, emits standard 120-unit notches,
+      stops partial events and drops horizontal drift. This is what makes the
+      wheel register in games that ignore fractional wheel deltas, such as
+      GTA V. Settable live with `dabase_gamewheel`.
 
 config DABASE_TP_POINTER_ACCEL
     bool "RawAccel-style pointer acceleration for the pad"

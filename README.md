@@ -158,12 +158,13 @@ Layer 5 is transparent except the three mouse buttons, so scrolling while
 touching works. Layer 7 stops the listener chain, which is also why volume
 stays plain.
 
-While layer 4 is active, the scroll override runs `tp_game_wheel` after the
-mapper. It drops horizontal drift and accumulates the smooth wheel units into
-full notches (16 HID units, which the smooth-scrolling descriptor turns into a
-standard 120-unit wheel delta). Desktop layer 6 stays on the smooth stream, so
-games that ignore fractional wheel deltas - GTA V weapon switching - get the
-same clicks as a normal mouse wheel.
+While layer 4 is active, `tp_game_wheel` in the listener base chain drops
+horizontal drift and accumulates the smooth wheel units into full notches (16
+HID units, which the smooth-scrolling descriptor turns into a standard
+120-unit wheel delta). Partial events are stopped before a report goes out.
+Desktop layer 6 stays on the smooth stream, so games that ignore fractional
+wheel deltas - GTA V weapon switching - get the same clicks as a normal mouse
+wheel.
 
 ---
 

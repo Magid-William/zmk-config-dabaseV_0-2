@@ -54,11 +54,11 @@ When the devicetree node has no `rdy-gpios`, the driver now reads on a
   policy above never cuts VCC. Leaving layer 4 or losing the split link stops
   the pulses and restores the normal idle cut
 - `CONFIG_DABASE_TP_GAME_WHEEL` (dongle overlay) adds `tp_game_wheel` to the
-  layer-6 scroll override. It leaves desktop scrolling untouched, but while
+  pad listener's base chain. It leaves desktop scrolling untouched, but while
   layer 4 (gaming) is active it accumulates smooth wheel units into full
-  standard notches (16 units -> one 120-unit host click) and drops horizontal
-  drift, so games that ignore fractional wheel deltas see a normal mouse
-  wheel. Live tunable with `dabase_gamewheel` (default 16)
+  standard notches (16 units -> one 120-unit host click), stops partial events
+  and drops horizontal drift, so games that ignore fractional wheel deltas
+  see a normal mouse wheel. Live tunable with `dabase_gamewheel` (default 16)
 - `CONFIG_INPUT_TPS43_RAW_DIAG` prints the raw report window for bring-up
 
 ## Local patch: trackpoint-style velocity mode (exp/tps43-trackpoint)
