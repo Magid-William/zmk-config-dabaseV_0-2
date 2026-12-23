@@ -167,6 +167,18 @@
         divisor-y = <8>;
     };
 
+    /* Gaming layer 4 keeps the normal smooth stream away: only full 120-unit
+     * wheel notches reach the host, so games that ignore fractional wheel
+     * deltas (GTA V weapon switching) see a normal mouse wheel. Layer 6
+     * desktop scrolling is untouched. Live-tunable with `dabase_gamewheel`. */
+    tp_game_wheel: tp_game_wheel {
+        compatible = "dabase,tp-game-wheel";
+        #input-processor-cells = <0>;
+        track-remainders;
+        game-layer = <4>;
+        units-per-notch = <16>;
+    };
+
     /* Exp73: volume keybind - defined inline (the module's own dtsi pulls
      * <dt-bindings/zmk/input-processor-keybind.h>, missing from ZMK + the
      * module). Bindings order is [RIGHT, LEFT, DOWN, UP]: X mapped to
@@ -208,7 +220,8 @@
              * scale from the console without a rebuild. */
             input-processors = <&dabase_scroll_scale>,
                                <&zip_xy_to_scroll_mapper>,
-                               <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
+                               <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>,
+                               <&tp_game_wheel>;
             process-next;
         };
 

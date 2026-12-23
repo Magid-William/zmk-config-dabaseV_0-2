@@ -1,0 +1,42 @@
+description: |
+  dabase_v2: game-compatible full-notch wheel output for the scroll layer
+  while the gaming layer is active.
+
+  The dongle's smooth-scrolling HID descriptor makes each wheel unit a
+  fraction of a standard host wheel notch. Desktop apps accumulate those
+  fractions, but games that expect a normal 120-unit wheel delta can miss
+  them. This processor passes the normal smooth wheel stream through on every
+  non-gaming layer; while its game-layer is active it accumulates wheel units
+  and emits complete standard notches instead, dropping horizontal drift.
+
+compatible: "dabase,tp-game-wheel"
+
+properties:
+  "#input-processor-cells":
+    type: int
+    required: true
+    const: 0
+
+  game-layer:
+    type: int
+    default: 4
+    description: |
+      Layer number whose activation turns on full-notch wheel output. The
+      processor is still only reached from the scroll override (layer 6), so
+      scrolling continues to require holding the scroll key.
+
+  units-per-notch:
+    type: int
+    default: 16
+    description: |
+      HID wheel units per standard host notch. With the smooth-scrolling
+      descriptor enabled, Windows treats one HID wheel unit as 1/16 of a
+      120-unit wheel delta, so 16 units produce one standard notch. Live
+      tunable with the dongle shell command `dabase_gamewheel`.
+
+  track-remainders:
+    type: boolean
+    description: |
+      Carry the sub-notch wheel remainder between events in the input
+      listener's remainder slot. Required for slow scrolling to add up; leave
+      it set.
