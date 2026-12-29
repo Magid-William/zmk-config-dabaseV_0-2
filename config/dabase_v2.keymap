@@ -69,11 +69,6 @@
             bindings = <&kp ESCAPE>;
             key-positions = <10 43>;
         };
-
-        hophopclick2 {
-            bindings = <&kp LG(LA(C))>;
-            key-positions = <32 33>;
-        };
     };
 
     macros {
@@ -82,20 +77,6 @@
             #binding-cells = <0>;
             bindings = <&kp LC(LA(R))>;
             label = "NEW_MACRO";
-        };
-
-        lemmein: lemmein {
-            compatible = "zmk,behavior-macro";
-            #binding-cells = <0>;
-            bindings = <&kp L &kp D &kp HASH &kp H &kp E &kp L &kp L &kp O &kp W &kp O &kp R &kp L &kp D &kp AT_SIGN &kp N2 &kp N9 &kp ENTER>;
-            label = "LEMMEIN";
-        };
-
-        switch_to_arabic: switch_to_arabic {
-            compatible = "zmk,behavior-macro";
-            #binding-cells = <0>;
-            bindings = <&kp LG(SPACE) &sl 1>;
-            label = "SWITCH_TO_ARABIC";
         };
     };
 
