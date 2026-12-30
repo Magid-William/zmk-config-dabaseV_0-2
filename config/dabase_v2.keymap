@@ -156,15 +156,15 @@
         };
 
         // Exp72: layer-toggle layer — auto-actives on TP touch (temp_layer
-        // input processor on the right-half central listener). All
-        // transparent except mouse buttons on the right thumb cluster
-        // (mirrors origin/main).
+        // input processor on the central listeners). All transparent except
+        // mouse buttons on both thumb clusters (mirrored on the left since
+        // exp/tps43-left-mirror, innermost thumb key = MB1 on each side).
         tp_layer {
             bindings = <
 &trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
-&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
             >;
         };
 
@@ -178,7 +178,7 @@
 &trans &trans &trans &trans &trans &trans /**/ &trans       &mkp MB2   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans       &trans     &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &sys_reset   &trans     &trans   &trans &trans &trans
-&trans &trans &trans &trans &trans &trans /**/ &mkp MB1     &mkp MB2   &mkp MB3 &trans &trans &trans
+&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &mkp MB1     &mkp MB2   &mkp MB3 &trans &trans &trans
             >;
         };
 
@@ -190,7 +190,7 @@
 &trans &trans &trans &trans &trans &trans /**/ &sys_reset   &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans       &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans       &trans   &trans   &trans &trans &trans
-&trans &trans &trans &trans &trans &trans /**/ &mkp MB1     &mkp MB2 &mkp MB3 &trans &trans &trans
+&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &mkp MB1     &mkp MB2 &mkp MB3 &trans &trans &trans
             >;
         };
     };

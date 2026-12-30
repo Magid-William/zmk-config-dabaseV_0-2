@@ -1,0 +1,100 @@
+/*
+ * Azoteq TPS43 trackpad on the dabase_v2 left half.
+ *
+ * Identical to the right half's pad (see dabase-v2-right-tps43.dtsi): each
+ * half has its own nice!nano, so the left pad gets its own local I2C0 bus on
+ * the same MCU pins the right pad uses.
+ *
+ * Driver: beekeeb/zmk_driver_azoteq @ c329f30, vendored under drivers/input
+ * with one local patch: the PCB does not route the pad's RDY line, so the
+ * driver polls the report window instead of waiting for an interrupt.
+ *
+ * Wiring (left half, nice_nano pro_micro pads):
+ *   TPS43 SDA -> D2 / P0.17
+ *   TPS43 SCL -> D3 / P0.20
+ *   TPS43 VDD -> VCC, GND -> GND
+ *   RDY       -> not connected (polling)
+ *   NRST      -> not connected (no hard reset; driver configures over I2C)
+ *
+ * Internal pull-ups are enabled: the pad's own pull-ups are weak, and the
+ * driver's upstream notes mention corrupted transactions with a bad
+ * pull-up configuration.
+ */
+
+#include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
+#include <zephyr/dt-bindings/i2c/i2c.h>
+
+&pinctrl {
+    dabase_i2c0_default: dabase_i2c0_default {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 0, 17)>, /* D2 -> pad SDA */
+                    <NRF_PSEL(TWIM_SCL, 0, 20)>; /* D3 -> pad SCL */
+            bias-pull-up;
+        };
+    };
+
+    dabase_i2c0_sleep: dabase_i2c0_sleep {
+        group1 {
+            psels = <NRF_PSEL(TWIM_SDA, 0, 17)>,
+                    <NRF_PSEL(TWIM_SCL, 0, 20)>;
+            low-power-enable;
+            /* The power policy applies this state while the pad's rail is
+             * off: without it the internal pull-ups push current through the
+             * unpowered pad's ESD diodes (~4%/night in the TrackPoint era). */
+            bias-disable;
+        };
+    };
+};
+
+&i2c0 {
+    /* Board default is nordic,nrf-twi (no EasyDMA). Kept on purpose: the
+     * pad clock-stretches while it opens a communication window, and the
+     * legacy TWI handles that without the DMA engine involved. */
+    status = "okay";
+    clock-frequency = <I2C_BITRATE_STANDARD>; /* 100 kHz */
+    pinctrl-0 = <&dabase_i2c0_default>;
+    pinctrl-1 = <&dabase_i2c0_sleep>;
+    pinctrl-names = "default", "sleep";
+
+    tps43_trackpad: trackpad@74 {
+        compatible = "azoteq,tps43";
+        reg = <0x74>;
+        status = "okay";
+
+        /* No rdy-gpios: the driver falls back to polling.
+         * No rst-gpios: nothing to drive, the pad is configured over I2C. */
+
+        enable-power-management;
+
+        sensitivity = <90>;
+        scroll-sensitivity = <30>;
+        zoom-sensitivity = <50>;
+        /* 0x0B = IIR + MAV + ALP with the speed-adaptive IIR, the pad's
+         * stock filtering. 0x0F (fixed IIR coefficient) was measured to make
+         * the resting-finger jitter *worse*, so the noise is handled in the
+         * driver by CONFIG_INPUT_TPS43_JITTER_GATE_COUNTS instead. */
+        filter-settings = <0x0B>;
+        x-resolution = <2048>;
+        y-resolution = <1792>;
+
+        /* Sample the pad faster than the BLE connection interval (7.5 ms),
+         * so each HID notification carries a small, even delta instead of
+         * a late catch-up jump. */
+        report-rate-active = <8>;
+
+        /* Pointer only, like the TrackPoint was: no tap clicks, no two-finger
+         * scroll, no press-and-hold drag. Buttons come from the thumb
+         * cluster while the temp layer (layer 5) is active, scrolling from
+         * hold-J (layer 6) + finger movement. */
+
+        /* Mounting: same orientation as the right pad (switch-xy inside the
+         * pad, XY_CONFIG_0) and the same scroll-X fix. Further tuning if
+         * needed:
+         * invert-x;
+         * invert-y;
+         * invert-scroll-y;
+         */
+        switch-xy;
+        invert-scroll-x;
+    };
+};

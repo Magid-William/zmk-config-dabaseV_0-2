@@ -46,10 +46,14 @@ include:
     snippet: zmk-usb-logging
     artifact-name: dabase_v2_right_standalone
 
-  # Left half: split peripheral only, keys and encoder.
+  # Left half: split peripheral, keys, encoder and (since
+  # exp/tps43-left-mirror) its own TPS43 pad streaming REL + ABS to the dongle
+  # at split reg 1. Idle cut for the pad's power rail matches the right half:
+  # ZMK goes IDLE 60 s after the last key or pointer event and
+  # tps43_power_policy.c cuts the rail then; deep sleep follows at 1 h.
   - board: nice_nano
     shield: dabase_v2_left
-    cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=5400000
+    cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_TIMEOUT=60000 -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=3600000
     artifact-name: dabase_v2_left
 
   - board: nice_nano

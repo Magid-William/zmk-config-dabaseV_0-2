@@ -4,9 +4,13 @@
  * SPDX-License-Identifier: MIT
  *
  * exp/tps43-dongle: dongle shield. This part has no keys and no pad: it is
- * the split central, so it owns the keymap, the HID endpoints and the pad's
- * pointer pipeline. The pad itself lives on the right half and arrives here
- * through dabase_pad_split (zmk,input-split, reg = 0).
+ * the split central, so it owns the keymap, the HID endpoints and the pads'
+ * pointer pipelines. The right pad arrives through dabase_pad_split
+ * (zmk,input-split, reg = 0); since exp/tps43-left-mirror the left pad
+ * arrives through dabase_pad_split_left (reg = 1) behind its own listener
+ * with second instances of every stateful processor, so either hand points
+ * with the full right-pad feature set (edge motion, accel, scroll/volume
+ * overrides, gaming wheel) - one finger at a time, same HID cursor.
  */
 
 #include <dt-bindings/zmk/keys.h>
@@ -67,7 +71,7 @@
         triggers-per-rotation = <20>;
     };
 
-    /* The pad's events, proxied from the right half. */
+    /* The pads' events, proxied from the halves. */
     split_inputs {
         #address-cells = <1>;
         #size-cells = <0>;
@@ -75,6 +79,11 @@
         dabase_pad_split: dabase_pad_split@0 {
             compatible = "zmk,input-split";
             reg = <0>;
+        };
+
+        dabase_pad_split_left: dabase_pad_split_left@1 {
+            compatible = "zmk,input-split";
+            reg = <1>;
         };
     };
 };
@@ -199,6 +208,80 @@
         max_pending_activations = <2>;
     };
 
+    /* Left pad (split reg 1): second instances of every stateful processor,
+     * properties identical to the right pad's nodes above. The drivers are
+     * multi-instance (DT_INST_FOREACH); the live shells (dabase_edge /
+     * dabase_accel / dabase_scroll / dabase_gamewheel) address instance 0 -
+     * the right pad - so tuning changes apply there only and the left pad
+     * keeps these devicetree defaults. The stateless zip_* processors are
+     * shared between both listeners. */
+    tp_edge_motion_left: tp_edge_motion_left {
+        compatible = "dabase,tp-edge-motion";
+        #input-processor-cells = <0>;
+
+        width-counts = <2048>;
+        height-counts = <1792>;
+        edge-margin-counts = <128>;
+        margin-top-counts = <256>;
+        margin-right-counts = <256>;
+        margin-bottom-counts = <160>;
+        margin-left-counts = <256>;
+        speed-min = <100>;
+        speed-max = <2000>;
+        ramp-ms = <800>;
+    };
+
+    tp_temp_layer_left: tp_temp_layer_left {
+        compatible = "zmk,input-processor-temp-layer";
+        #input-processor-cells = <2>;
+        status = "okay";
+    };
+
+    tp_ptr_accel_left: tp_ptr_accel_left {
+        compatible = "dabase,tp-pointer-accel";
+        #input-processor-cells = <0>;
+
+        start-enabled;
+        sensitivity = <80>;
+        sync-speed-milli = <5000>;
+        motivity-milli = <1500>;
+        gamma-milli = <1000>;
+        smooth-milli = <500>;
+        cap-milli = <0>;
+        avg-ms = <20>;
+        counts-per-mm = <46>;
+    };
+
+    dabase_scroll_scale_left: dabase_scroll_scale_left {
+        compatible = "dabase,tp-scroll-scale";
+        #input-processor-cells = <0>;
+        track-remainders;
+        divisor-x = <8>;
+        divisor-y = <8>;
+    };
+
+    tp_game_wheel_left: tp_game_wheel_left {
+        compatible = "dabase,tp-game-wheel";
+        #input-processor-cells = <0>;
+        track-remainders;
+        game-layer = <4>;
+        units-per-notch = <16>;
+    };
+
+    keybind_volume_left: keybind_volume_left {
+        compatible = "zmk,input-processor-keybind";
+        #input-processor-cells = <0>;
+        mode = <0>;
+        track_remainders;
+        bindings = <&none>, <&none>, <&kp C_VOLUME_DOWN>, <&kp C_VOLUME_UP>;
+        tick = <32>;
+        wait-ms = <10>;
+        tap-ms = <12>;
+        threshold = <1>;
+        max_threshold = <512>;
+        max_pending_activations = <2>;
+    };
+
     pad_listener: pad_listener {
         compatible = "zmk,input-listener";
         device = <&dabase_pad_split>;
@@ -236,6 +319,40 @@
             layers = <7>;
             input-processors = <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,
                                <&keybind_volume>;
+            process-next;
+        };
+
+        volume_move_zero {
+            layers = <7>;
+            input-processors = <&zip_xy_scaler 0 1>;
+        };
+    };
+
+    /* Left pad listener: identical chain to pad_listener, on the left
+     * processor instances. Touch -> layer 5 (MB1/2/3 on either thumb
+     * cluster), hold J -> scroll, hold K -> volume, gaming layer gets the
+     * full-notch wheel. */
+    pad_listener_left: pad_listener_left {
+        compatible = "zmk,input-listener";
+        device = <&dabase_pad_split_left>;
+
+        input-processors = <&tp_temp_layer_left 5 150>,
+                           <&tp_edge_motion_left>,
+                           <&tp_ptr_accel_left>,
+                           <&tp_game_wheel_left>;
+
+        scroll_override {
+            layers = <6>;
+            input-processors = <&dabase_scroll_scale_left>,
+                               <&zip_xy_to_scroll_mapper>,
+                               <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
+            process-next;
+        };
+
+        volume_override {
+            layers = <7>;
+            input-processors = <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,
+                               <&keybind_volume_left>;
             process-next;
         };
 

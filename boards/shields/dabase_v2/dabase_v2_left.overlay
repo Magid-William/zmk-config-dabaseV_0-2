@@ -2,9 +2,21 @@
  * Copyright (c) 2020 The ZMK Contributors
  *
  * SPDX-License-Identifier: MIT
+ *
+ * Azoteq TPS43 touchpad on the left half. See dabase-v2-left-tps43.dtsi
+ * for wiring and driver notes.
+ *
+ * exp/tps43-dongle: this half is a split *peripheral*. The listener and all
+ * of the pointer processors live on the dongle (the split central), mirrored
+ * for this pad at split reg 1; here the pad's events are only proxied over
+ * the split link through dabase_pad_split_left.
+ *
+ * NOTE: shield .overlay files are NOT preprocessed with the Kconfig symbols,
+ * so role-specific devicetree has to live in the per-role overlay files.
  */
 
 #include "dabase_v2.dtsi"
+#include "dabase-v2-left-tps43.dtsi"
 
 &kscan0 {
     diode-direction = "col2row";
@@ -27,4 +39,56 @@
 
 &left_encoder {
     status = "okay";
+};
+
+/ {
+    /* Proxy the pad to the dongle at split reg 1 (the right pad is reg 0).
+     * The matching zmk,input-split node lives in the dongle overlay, where
+     * it becomes the device the left pad_listener is attached to. */
+    split_inputs {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        dabase_pad_split_left: dabase_pad_split_left@1 {
+            compatible = "zmk,input-split";
+            reg = <1>;
+            device = <&tps43_trackpad>;
+        };
+    };
+};
+
+/ {
+    /* The pad rail policy, identical to the right half: P0.13 (EXT_VCC) is
+     * gated by drivers/input/tps43_power_policy.c on ZMK's activity state.
+     * ZMK's own ext_power driver is not used: it saves its state to settings
+     * on every change, which left the rail persisted "off" in the PS/2 era.
+     *
+     * The pad is bench-wired VCC-to-VCC, so rail gating only bites once its
+     * VCC lead lands on the EXT_VCC net instead of plain 3V3; until then the
+     * policy's reconfigure-on-wake is a harmless no-op on a live pad.
+     *
+     * Wake input: the right half's TTP223 touch wake sits on P0.10, which is
+     * the encoder's B channel here, so the left wake is parked on the free
+     * D9/P1.6 input (pulled up, nothing connected yet). Key presses and USB
+     * still restore the rail through the activity path. */
+    /delete-node/ EXT_POWER;
+
+    tps43_power_rail: tps43_power_rail {
+        compatible = "dabase,tps43-rail";
+        gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+        wake-gpios = <&gpio1 6 GPIO_PULL_UP>;
+        boot-mute-ms = <800>;
+    };
+};
+
+&gpio0 {
+    /* Boot default: rail on before any driver probes (the policy takes the
+     * level over at APPLICATION init). Without this the pad would be dark
+     * during its own driver init. */
+    ext_vcc_hog {
+        gpio-hog;
+        gpios = <13 GPIO_ACTIVE_HIGH>;
+        output-high;
+        line-name = "ext-vcc";
+    };
 };
