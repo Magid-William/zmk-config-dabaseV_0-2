@@ -208,8 +208,9 @@
         max_pending_activations = <2>;
     };
 
-    /* Left pad (split reg 1): second instances of every stateful processor,
-     * properties identical to the right pad's nodes above. The drivers are
+    /* Left pad (split reg 1): second instances of every stateful processor
+     * (temp-layer shared - see below), properties identical to the right
+     * pad's nodes above. The drivers are
      * multi-instance (DT_INST_FOREACH); the live shells (dabase_edge /
      * dabase_accel / dabase_scroll / dabase_gamewheel) address instance 0 -
      * the right pad - so tuning changes apply there only and the left pad
@@ -231,11 +232,10 @@
         ramp-ms = <800>;
     };
 
-    tp_temp_layer_left: tp_temp_layer_left {
-        compatible = "zmk,input-processor-temp-layer";
-        #input-processor-cells = <2>;
-        status = "okay";
-    };
+    /* No tp_temp_layer_left: upstream's temp-layer processor is
+     * single-instance only (a second node breaks its DT macros), so both
+     * listeners share &tp_temp_layer above - it only re-arms layer 5 with
+     * the 150 ms timeout from the processor params, no per-pad state. */
 
     tp_ptr_accel_left: tp_ptr_accel_left {
         compatible = "dabase,tp-pointer-accel";
@@ -336,7 +336,7 @@
         compatible = "zmk,input-listener";
         device = <&dabase_pad_split_left>;
 
-        input-processors = <&tp_temp_layer_left 5 150>,
+        input-processors = <&tp_temp_layer 5 150>,
                            <&tp_edge_motion_left>,
                            <&tp_ptr_accel_left>,
                            <&tp_game_wheel_left>;
