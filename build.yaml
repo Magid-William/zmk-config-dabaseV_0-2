@@ -16,7 +16,15 @@ include:
   - board: xiao_ble/nrf52840
     shield: dabase_v2_dongle
     snippet: studio-rpc-usb-uart
-    cmake-args: -DCONFIG_ZMK_STUDIO=y
+    # Studio-only diet: the stock studio build sits at 94.4% RAM (247.5 KB
+    # of 256 KB vs 70.3% plain) and the halves never connect over BLE with
+    # it (verified 2026-12-31: same dongle, plain build reconnects at once).
+    # ZMK_STUDIO defaults the BLE GATT transport on, which sets
+    # BT_CONN_TX_MAX=64 (a large static TX buffer pool); the UART RPC
+    # transport above is the one we use. SHELL=n frees the console shell
+    # (no shell transport in this build anyway; live tuning stays on the
+    # plain/usb-log builds).
+    cmake-args: -DCONFIG_ZMK_STUDIO=y -DCONFIG_ZMK_STUDIO_TRANSPORT_BLE=n -DCONFIG_SHELL=n -DCONFIG_SYSTEM_WORKQUEUE_STACK_SIZE=2048
     artifact-name: dabase_v2_dongle_studio
 
   # Dongle bring-up variant: plain dongle plus USB logging/shell.
