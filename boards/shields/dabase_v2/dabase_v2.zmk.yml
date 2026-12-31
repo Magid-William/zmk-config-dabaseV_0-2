@@ -10,5 +10,6 @@ features:
   - studio
 siblings:
   - dabase_v2_left
+  - dabase_v2_left_standalone
   - dabase_v2_right
   - dabase_v2_dongle

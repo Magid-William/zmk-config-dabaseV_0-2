@@ -56,6 +56,16 @@ include:
     cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_TIMEOUT=60000 -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=3600000
     artifact-name: dabase_v2_left
 
+  # TEMP DEBUG (exp/tps43-left-mirror): left half as standalone central over
+  # USB (dabase_v2_left_standalone shield: bare local listener, shell/I2C
+  # logging, power policy off). Proves the left TPS43 + I2C + driver chain
+  # with no dongle or split link involved. Delete once the pad is proven.
+  - board: nice_nano
+    shield: dabase_v2_left_standalone
+    cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=y -DCONFIG_ZMK_POINTING_SMOOTH_SCROLLING=y -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=5400000
+    snippet: zmk-usb-logging
+    artifact-name: dabase_v2_left_standalone
+
   - board: nice_nano
     shield: settings_reset
   - board: xiao_ble/nrf52840

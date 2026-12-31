@@ -1,0 +1,78 @@
+/*
+ * Copyright (c) 2020 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * TEMP DEBUG (exp/tps43-left-mirror): left half as a standalone central,
+ * plugged straight into the host over USB. Proves the left TPS43, its I2C
+ * wiring and the driver init chain with no dongle and no split link in
+ * between: a bare local listener (no processors) turns raw pad deltas into
+ * USB HID mouse reports.
+ *
+ * Delete this shield once the left pad is proven (or keep it as a bench
+ * variant). Production left stays dabase_v2_left.
+ *
+ * NOTE: shield .overlay files are NOT preprocessed with the Kconfig symbols,
+ * so role-specific devicetree has to live in the per-role overlay files.
+ */
+
+#include "dabase_v2.dtsi"
+#include "dabase-v2-left-tps43.dtsi"
+
+&kscan0 {
+    diode-direction = "col2row";
+    col-gpios
+        = <&gpio0 2  GPIO_ACTIVE_HIGH>
+        , <&gpio0 29 GPIO_ACTIVE_HIGH>
+        , <&gpio0 9  GPIO_ACTIVE_HIGH>
+        , <&gpio1 0  GPIO_ACTIVE_HIGH>
+        , <&gpio0 11 GPIO_ACTIVE_HIGH>
+        , <&gpio1 4  GPIO_ACTIVE_HIGH>
+    ;
+
+    row-gpios
+        = <&gpio0 31 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+        , <&gpio1 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+        , <&gpio0 24 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+        , <&gpio0 22 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)
+    ;
+};
+
+&left_encoder {
+    status = "okay";
+};
+
+/ {
+    /* Local listener, no processors: raw REL deltas go straight to the USB
+     * HID mouse endpoint. If the cursor moves with this build, pad + I2C +
+     * driver are proven and the fault is on the split/dongle side. */
+    left_pad_listener: left_pad_listener {
+        compatible = "zmk,input-listener";
+        device = <&tps43_trackpad>;
+    };
+};
+
+/ {
+    /* Same rail node as production left. Inert in this build:
+     * CONFIG_INPUT_TPS43_POWER_POLICY=n (conf) compiles the policy driver
+     * out, which also removes the USB-connect reconfigure path. The pad is
+     * wired VCC-to-VCC anyway, so the rail level does not affect it. */
+    /delete-node/ EXT_POWER;
+
+    tps43_power_rail: tps43_power_rail {
+        compatible = "dabase,tps43-rail";
+        gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+        wake-gpios = <&gpio1 6 GPIO_PULL_UP>;
+        boot-mute-ms = <800>;
+    };
+};
+
+&gpio0 {
+    /* Boot default: EXT_VCC high before any driver probes (see prod left). */
+    ext_vcc_hog {
+        gpio-hog;
+        gpios = <13 GPIO_ACTIVE_HIGH>;
+        output-high;
+        line-name = "ext-vcc";
+    };
+};
