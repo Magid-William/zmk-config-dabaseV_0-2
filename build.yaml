@@ -56,13 +56,19 @@ include:
     cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=n -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_TIMEOUT=60000 -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=3600000
     artifact-name: dabase_v2_left
 
-  # TEMP DEBUG (exp/tps43-left-mirror): left half as standalone central over
-  # USB (dabase_v2_left_standalone shield: bare local listener, shell/I2C
-  # logging, power policy off). Proves the left TPS43 + I2C + driver chain
-  # with no dongle or split link involved. Delete once the pad is proven.
+  # TEMP DEBUG (exp/tps43-left-mirror): left half as a standalone unibody
+  # over USB (dabase_v2_left_standalone shield: bare local listener,
+  # shell/I2C logging, power policy off). Proves the left TPS43 + I2C +
+  # driver chain with no dongle or split link involved. Delete once the
+  # pad is proven.
+  # SPLIT/BLE off on purpose: the nice!nano UF2 bootloader (0.6.0) does not
+  # complete flashes of >~1 MB UF2 files (observed 2026-12-31: 420 KB and
+  # 979 KB images flash+reset fine; 1.23 MB and 1.25 MB images copy in full
+  # but the bootloader never resets). The split-central build was 1.25 MB;
+  # dropping the BT host stack gets this debug image back under the limit.
   - board: nice_nano
     shield: dabase_v2_left_standalone
-    cmake-args: -DCONFIG_ZMK_SPLIT=y -DCONFIG_ZMK_SPLIT_ROLE_CENTRAL=y -DCONFIG_ZMK_POINTING_SMOOTH_SCROLLING=y -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=5400000
+    cmake-args: -DCONFIG_ZMK_SPLIT=n -DCONFIG_ZMK_BLE=n -DCONFIG_ZMK_POINTING_SMOOTH_SCROLLING=y -DCONFIG_ZMK_SLEEP=y -DCONFIG_ZMK_IDLE_SLEEP_TIMEOUT=5400000
     snippet: zmk-usb-logging
     artifact-name: dabase_v2_left_standalone
 
