@@ -80,3 +80,22 @@ include:
     # "settings_reset-xiao_ble/nrf52840-zmk", and the slash breaks the rename
     # step.
     artifact-name: settings_reset_xiao
+
+  # Reset+shell rescue builds (nice_nano): upstream settings_reset shield
+  # (mock kscan, BLE/display off) plus a USB CDC shell via zmk-usb-logging.
+  # ~200 KB, safely under the nice!nano bootloader's ~1 MB UF2 ceiling.
+  # The inspect variant overrides CONFIG_ZMK_SETTINGS_RESET_ON_START=n so
+  # BLE bonds are preserved: use it to read hwinfo reset cause and stored
+  # settings keys, then reflash production. The shell variant keeps the
+  # upstream wipe-on-start behavior: it ERASES BLE bonds on the flashed
+  # half (re-pair to the dongle after reflashing production).
+  - board: nice_nano
+    shield: settings_reset
+    snippet: zmk-usb-logging
+    cmake-args: -DCONFIG_ZMK_SETTINGS_RESET_ON_START=n -DCONFIG_SHELL=y -DCONFIG_KERNEL_SHELL=y -DCONFIG_SETTINGS_SHELL=y -DCONFIG_HWINFO=y -DCONFIG_HWINFO_SHELL=y -DCONFIG_DEVMEM_SHELL=y -DCONFIG_REBOOT=y
+    artifact-name: settings_reset_inspect
+  - board: nice_nano
+    shield: settings_reset
+    snippet: zmk-usb-logging
+    cmake-args: -DCONFIG_SHELL=y -DCONFIG_KERNEL_SHELL=y -DCONFIG_SETTINGS_SHELL=y -DCONFIG_HWINFO=y -DCONFIG_HWINFO_SHELL=y -DCONFIG_DEVMEM_SHELL=y -DCONFIG_REBOOT=y
+    artifact-name: settings_reset_shell
