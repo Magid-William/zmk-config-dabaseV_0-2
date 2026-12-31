@@ -20,6 +20,9 @@ properties:
     required: true
     const: 2
 
+  track-remainders:
+    type: boolean
+
 input-processor-cells:
   - param1
   - param2
