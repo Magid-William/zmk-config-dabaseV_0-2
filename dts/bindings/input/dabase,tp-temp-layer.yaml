@@ -19,3 +19,7 @@ properties:
     type: int
     required: true
     const: 2
+
+input-processor-cells:
+  - param1
+  - param2
