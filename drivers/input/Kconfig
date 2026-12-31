@@ -258,3 +258,15 @@ config DABASE_TP_POINTER_ACCEL
       scroll layer (which consumes them first) and the volume layer never see
       it.
 
+config DABASE_TP_TEMP_LAYER
+    bool "Multi-instance temp layer input processor (per-pad layers)"
+    default y
+    depends on DT_HAS_DABASE_TP_TEMP_LAYER_ENABLED
+    depends on ZMK_POINTING
+    help
+      dabase_v2: local clone of zmk,input-processor-temp-layer with
+      per-instance queues/works/state. Upstream (pinned ac7f75b8) hardcodes
+      instance 0 in its activation worker, so two nodes on one central
+      cannot coexist. The dongle runs one instance per pad so touching a
+      pad arms only that half's temp layer (and thumb mouse buttons).
+

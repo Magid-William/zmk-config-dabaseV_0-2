@@ -1,0 +1,21 @@
+description: |
+  dabase_v2: multi-instance temp-layer input processor.
+
+  Local clone of upstream's zmk,input-processor-temp-layer with per-instance
+  state (upstream's activation queue/worker are hardcoded to instance 0, so
+  a second node cannot coexist). The dongle needs one instance per pad:
+  touching the right pad arms the right temp layer, touching the left pad
+  arms the left one, so each thumb cluster only turns into mouse buttons
+  while its own pad is in use.
+
+  Use as `<&tp_temp_layer <layer> <timeout-ms>>` in an input listener chain,
+  exactly like the upstream processor. The upstream-only
+  require-prior-idle-ms / excluded-positions options are not supported.
+
+compatible: "dabase,tp-temp-layer"
+
+properties:
+  "#input-processor-cells":
+    type: int
+    required: true
+    const: 2

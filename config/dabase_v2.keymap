@@ -107,9 +107,9 @@
             // pos 36 = Shift and pos 45 = apostrophe (both for chording).
             // Dup in the 95 Dup chords is the Z key (pos 25); mo 2 / mo 1 are plain layers.
             bindings = <
-&trans    &kp Q  &kp W       &kp F      &kp P  &lt 6 B    /**/    &lt 6 J             &kp L  &kp U      &kp Y       &kp SEMI  &trans
+&trans    &kp Q  &kp W       &kp F      &kp P  &lt 10 B   /**/    &lt 6 J             &kp L  &kp U      &kp Y       &kp SEMI  &trans
 &trans    &kp A  &kp S       &kp R      &kp T  &kp G      /**/    &kp M               &kp N  &kp E      &kp I       &kp O     &trans
-&trans    &kp Z  &kp X       &kp C      &kp D  &lt 7 V    /**/    &lt 7 K             &kp H  &kp COMMA  &kp PERIOD  &kp SLASH &trans
+&trans    &kp Z  &kp X       &kp C      &kp D  &lt 11 V   /**/    &lt 7 K             &kp H  &kp COMMA  &kp PERIOD  &kp SLASH &trans
 &kp LSHFT &trans &kp C_MUTE  &lt 3 TAB  &mo 2  &kp SPACE  /**/    &kp LC(BACKSPACE)   &mo 1  &kp ENTER  &kp APOS       &trans    &trans
             >;
 
@@ -157,14 +157,16 @@
 
         // Exp72: layer-toggle layer — auto-actives on TP touch (temp_layer
         // input processor on the central listeners). All transparent except
-        // mouse buttons on both thumb clusters (mirrored on the left since
-        // exp/tps43-left-mirror, innermost thumb key = MB1 on each side).
+        // mouse buttons on the right thumb cluster only. The left pad has its
+        // own tp_layer_left (layer 9, appended after the chords include)
+        // with the mirrored left-cluster bindings, so each pad arms only
+        // its own hand's clicks.
         tp_layer {
             bindings = <
 &trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans   &trans   &trans   &trans &trans &trans
-&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1 &mkp MB2 &mkp MB3 &trans &trans &trans
             >;
         };
 
@@ -178,7 +180,7 @@
 &trans &trans &trans &trans &trans &trans /**/ &trans       &mkp MB2   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans       &trans     &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &sys_reset   &trans     &trans   &trans &trans &trans
-&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &mkp MB1     &mkp MB2   &mkp MB3 &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1     &mkp MB2   &mkp MB3 &trans &trans &trans
             >;
         };
 
@@ -190,7 +192,7 @@
 &trans &trans &trans &trans &trans &trans /**/ &sys_reset   &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans       &trans   &trans   &trans &trans &trans
 &trans &trans &trans &trans &trans &trans /**/ &trans       &trans   &trans   &trans &trans &trans
-&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &mkp MB1     &mkp MB2 &mkp MB3 &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &mkp MB1     &mkp MB2 &mkp MB3 &trans &trans &trans
             >;
         };
     };
@@ -199,3 +201,41 @@
 // Generated word chording: behaviors, macros, combos and the auto-armed
 // sentence helper layer (layer 8). Regenerate with tools/gen_sartak_chords.py.
 #include "chords.dtsi"
+
+/ {
+    keymap {
+        // Left-pad mirrors of tp_layer / scroll_layer / volume_layer
+        // (layers 9 / 10 / 11). Appended after the chords include so the
+        // generated chord layer stays 8 (chords.dtsi hardcodes it). Each
+        // carries mouse buttons on the LEFT thumb cluster only; the right
+        // cluster stays transparent, so a pad touch arms clicks for its
+        // own hand only. sys_reset mirrors the right layers' panic key
+        // (V while scrolling, B while in volume).
+        tp_layer_left {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &trans &trans &trans &trans &trans &trans
+            >;
+        };
+
+        scroll_layer_left {
+            bindings = <
+&trans &trans &trans &trans &trans &trans /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &sys_reset /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &trans &trans &trans &trans &trans &trans
+            >;
+        };
+
+        volume_layer_left {
+            bindings = <
+&trans &trans &trans &trans &trans &trans &sys_reset /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &trans &trans &trans /**/ &trans &trans &trans &trans &trans &trans
+&trans &trans &trans &mkp MB3 &mkp MB2 &mkp MB1 /**/ &trans &trans &trans &trans &trans &trans
+            >;
+        };
+    };
+};

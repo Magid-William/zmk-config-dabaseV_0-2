@@ -17,4 +17,6 @@ target_sources_ifdef(CONFIG_DABASE_TP_POINTER_ACCEL app PRIVATE tp_ptr_accel.c)
 target_sources_ifdef(CONFIG_DABASE_TP_SCROLL_SCALE app PRIVATE tp_scroll_scale.c)
 # dabase_v2: full-notch game wheel output while layer 4 (gaming) is active.
 target_sources_ifdef(CONFIG_DABASE_TP_GAME_WHEEL app PRIVATE tp_game_wheel.c)
+# dabase_v2: multi-instance temp layer (one per pad) on the split central.
+target_sources_ifdef(CONFIG_DABASE_TP_TEMP_LAYER app PRIVATE tp_temp_layer.c)
 

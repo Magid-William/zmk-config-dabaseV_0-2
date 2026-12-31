@@ -8,7 +8,8 @@
  * pointer pipelines. The right pad arrives through dabase_pad_split
  * (zmk,input-split, reg = 0); since exp/tps43-left-mirror the left pad
  * arrives through dabase_pad_split_left (reg = 1) behind its own listener
- * with second instances of every stateful processor, so either hand points
+ * with second instances of every stateful processor (temp-layer included),
+ * so either hand points
  * with the full right-pad feature set (edge motion, accel, scroll/volume
  * overrides, gaming wheel) - one finger at a time, same HID cursor.
  */
@@ -138,7 +139,7 @@
     };
 
     tp_temp_layer: tp_temp_layer {
-        compatible = "zmk,input-processor-temp-layer";
+        compatible = "dabase,tp-temp-layer";
         #input-processor-cells = <2>;
         status = "okay";
     };
@@ -209,7 +210,7 @@
     };
 
     /* Left pad (split reg 1): second instances of every stateful processor
-     * (temp-layer shared - see below), properties identical to the right
+     * (temp-layer included, see tp_temp_layer_left), properties identical to the right
      * pad's nodes above. The drivers are
      * multi-instance (DT_INST_FOREACH); the live shells (dabase_edge /
      * dabase_accel / dabase_scroll / dabase_gamewheel) address instance 0 -
@@ -232,10 +233,18 @@
         ramp-ms = <800>;
     };
 
-    /* No tp_temp_layer_left: upstream's temp-layer processor is
-     * single-instance only (a second node breaks its DT macros), so both
-     * listeners share &tp_temp_layer above - it only re-arms layer 5 with
-     * the 150 ms timeout from the processor params, no per-pad state. */
+    /* Left pad's own temp layer (layer 9): upstream's
+     * zmk,input-processor-temp-layer is single-instance (its activation
+     * worker hardcodes instance 0), so both listeners use the local
+     * multi-instance dabase,tp-temp-layer fork. Touching the left pad arms
+     * only layer 9, whose mouse-button bindings sit on the left thumb
+     * cluster alone - the right pad's layer 5 likewise arms only the
+     * right cluster. */
+    tp_temp_layer_left: tp_temp_layer_left {
+        compatible = "dabase,tp-temp-layer";
+        #input-processor-cells = <2>;
+        status = "okay";
+    };
 
     tp_ptr_accel_left: tp_ptr_accel_left {
         compatible = "dabase,tp-pointer-accel";
@@ -329,20 +338,21 @@
     };
 
     /* Left pad listener: identical chain to pad_listener, on the left
-     * processor instances. Touch -> layer 5 (MB1/2/3 on either thumb
-     * cluster), hold J -> scroll, hold K -> volume, gaming layer gets the
-     * full-notch wheel. */
+     * processor instances. Touch -> layer 9 (MB1/2/3 on the left thumb
+     * cluster only), hold B -> layer 10 scroll, hold V -> layer 11 volume,
+     * gaming layer gets the full-notch wheel. Cross-hand holds (J/K while
+     * moving this pad) stay plain cursor movement. */
     pad_listener_left: pad_listener_left {
         compatible = "zmk,input-listener";
         device = <&dabase_pad_split_left>;
 
-        input-processors = <&tp_temp_layer 5 150>,
+        input-processors = <&tp_temp_layer_left 9 150>,
                            <&tp_edge_motion_left>,
                            <&tp_ptr_accel_left>,
                            <&tp_game_wheel_left>;
 
         scroll_override {
-            layers = <6>;
+            layers = <10>;
             input-processors = <&dabase_scroll_scale_left>,
                                <&zip_xy_to_scroll_mapper>,
                                <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
@@ -350,14 +360,14 @@
         };
 
         volume_override {
-            layers = <7>;
+            layers = <11>;
             input-processors = <&zip_xy_transform INPUT_TRANSFORM_Y_INVERT>,
                                <&keybind_volume_left>;
             process-next;
         };
 
         volume_move_zero {
-            layers = <7>;
+            layers = <11>;
             input-processors = <&zip_xy_scaler 0 1>;
         };
     };
